@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Setting FlipDash</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="theme-color" content="#020617">
+<meta name="apple-mobile-web-app-title" content="FlipDash">
+<meta name="description" content="Setting FlipDash — konsol cover screen">
+<meta name="color-scheme" content="dark">
 <style>
 /* ---------------------------------------------------------------------------
    Sistem desain: dark console, data-dense. Warna dari palet "RPA/Automation
@@ -305,9 +311,19 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-bottom:1
 <div id="shell">
   <aside id="side">
     <div class="brand">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" width="20" height="20"
-           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="5" y="2" width="14" height="20" rx="3"/><path d="M5 9h14"/>
+      <!-- Logo FlipDash: cover screen 2:1 dengan grafik naik, lalu belahan bawah yang terlipat.
+           Sama persis dengan ikon launcher dan favicon — semuanya dari tools-logo.py. -->
+      <svg viewBox="0 0 96 64" width="27" height="18" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="8" y="8" width="80" height="32" fill="#060B15"/>
+        <g fill="var(--primary)">
+          <rect x="0" y="0" width="96" height="8"/><rect x="0" y="40" width="96" height="8"/>
+          <rect x="0" y="8" width="8" height="32"/><rect x="88" y="8" width="8" height="32"/>
+        </g>
+        <g fill="var(--accent)">
+          <rect x="8" y="32" width="16" height="8"/><rect x="24" y="24" width="16" height="8"/>
+          <rect x="40" y="16" width="16" height="8"/><rect x="56" y="8" width="32" height="8"/>
+        </g>
+        <rect x="0" y="56" width="96" height="8" fill="var(--line-strong)"/>
       </svg>
       <span>FlipDash<small>cover screen console</small></span>
     </div>

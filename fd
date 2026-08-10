@@ -132,8 +132,21 @@ chmod 755 /data/adb/service.d/flipdash.sh"
   esac
 }
 
+# The logo in half-blocks: the same 12 x 8 pixel grid as the app icon (tools-logo.py).
+usage() {
+  cat <<'EOF'
+
+  █▀▀▀▀▀▀█████
+  █  ▄▄▀▀    █
+  ███▄▄▄▄▄▄▄▄█
+  ▄▄▄▄▄▄▄▄▄▄▄▄
+
+EOF
+  sed -n '2,10p' "$0"   # the header comment above doubles as the help text
+}
+
 case "${1:-deploy}" in
   build|install|start|stop|deploy|shot|cover|config|ui|state|log|doctor|autostart)
     c="$1"; shift; "cmd_$c" "$@";;
-  *) sed -n '2,12p' "$0"; exit 1;;
+  *) usage; exit 1;;
 esac

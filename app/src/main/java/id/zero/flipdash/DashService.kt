@@ -130,7 +130,7 @@ class DashService : Service() {
         return Notification.Builder(this, ch)
             .setContentTitle("FlipDash")
             .setContentText("dashboard cover screen aktif")
-            .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
+            .setSmallIcon(R.drawable.ic_stat_flipdash)
             .setContentIntent(pi)
             .setOngoing(true)
             .build()

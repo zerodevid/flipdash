@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="FlipDash">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#16233F"/>
+      <stop offset="1" stop-color="#070D1C"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="10.24" fill="url(#bg)"/>
+  <rect x="9.6" y="18.56" width="44.8" height="17.92" fill="#060B15"/>
+  <rect x="5.12" y="14.08" width="53.76" height="4.48" fill="#3B82F6"/>
+  <rect x="5.12" y="36.48" width="53.76" height="4.48" fill="#3B82F6"/>
+  <rect x="5.12" y="18.56" width="4.48" height="17.92" fill="#3B82F6"/>
+  <rect x="54.4" y="18.56" width="4.48" height="17.92" fill="#3B82F6"/>
+  <rect x="9.6" y="32" width="8.96" height="4.48" fill="#FBBF24"/>
+  <rect x="18.56" y="27.52" width="8.96" height="4.48" fill="#FBBF24"/>
+  <rect x="27.52" y="23.04" width="8.96" height="4.48" fill="#FBBF24"/>
+  <rect x="36.48" y="18.56" width="17.92" height="4.48" fill="#FBBF24"/>
+  <rect x="5.12" y="45.44" width="53.76" height="4.48" fill="#475569"/>
+</svg>

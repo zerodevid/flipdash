@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 64" width="96" height="64" role="img" aria-label="FlipDash">
+  <rect x="8" y="8" width="80" height="32" fill="#060B15"/>
+  <rect x="0" y="0" width="96" height="8" fill="#3B82F6"/>
+  <rect x="0" y="40" width="96" height="8" fill="#3B82F6"/>
+  <rect x="0" y="8" width="8" height="32" fill="#3B82F6"/>
+  <rect x="88" y="8" width="8" height="32" fill="#3B82F6"/>
+  <rect x="8" y="32" width="16" height="8" fill="#FBBF24"/>
+  <rect x="24" y="24" width="16" height="8" fill="#FBBF24"/>
+  <rect x="40" y="16" width="16" height="8" fill="#FBBF24"/>
+  <rect x="56" y="8" width="32" height="8" fill="#FBBF24"/>
+  <rect x="0" y="56" width="96" height="8" fill="#475569"/>
+</svg>
