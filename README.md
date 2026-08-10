@@ -7,18 +7,11 @@ and incoming notifications.
 Everything is configured from a browser on another machine; you never have to arrange anything on the
 tiny screen itself.
 
-```
-┌─────────────────────────────────────────────────────┐
-│ SISTEM                          ▪▫▫   20:24    74%  │
-│ ┌──────────┐ ┌──────────┐ ┌──────────┐              │
-│ │  20:24   │ │   CPU    │ │  BATTERY │   512 × 260  │
-│ │ Sun, 9 A │ │   ◜32◝   │ │   ◜74◝   │   pixels     │
-│ ├──────────┤ ├──────────┤ ├──────────┤              │
-│ │ RAM 72%  │ │ DOWNLOAD │ │ CPU TEMP │              │
-│ │ ▓▓▓▓▓░░  │ │  36k  ╱╲ │ │  62.4°C  │              │
-│ └──────────┘ └──────────┘ └──────────┘              │
-└─────────────────────────────────────────────────────┘
-```
+<p align="center">
+  <img src="docs/img/cover-sistem.png" width="512" alt="The FlipDash system page on the cover screen: clock, CPU gauge, battery gauge, RAM bar, download sparkline, SoC temperature, and the latest ntfy message">
+  <br>
+  <sub><b>512 × 260 — shown at actual size</b>, captured off the real panel with <code>./fd shot</code>. <a href="#screenshots">More screenshots below.</a></sub>
+</p>
 
 > **Note on language.** This README is in English, but the on-device settings page ships in Indonesian —
 > its tab names appear below as `Layar` (Screen), `Katalog` (Catalog), `Sumber data` (Data sources),
@@ -28,7 +21,7 @@ tiny screen itself.
 
 ## Contents
 
-[Why it exists](#why-it-exists) · [Use cases](#use-cases) · [How it works](#how-it-works) ·
+[Screenshots](#screenshots) · [Why it exists](#why-it-exists) · [Use cases](#use-cases) · [How it works](#how-it-works) ·
 [Requirements](#requirements) · [Install from scratch](#install-from-scratch) ·
 [The settings page](#the-settings-page) · [Concepts](#concepts-source--widget--page) ·
 [Data sources](#data-source-reference) · [Widgets](#widget-reference) · [Themes](#themes-style--palette) ·
@@ -39,6 +32,64 @@ tiny screen itself.
 [The `fd` script](#the-fd-script) · [HTTP endpoints](#http-endpoints) · [Code layout](#code-layout) ·
 [Development](#development) · [Device-specific notes](#device-specific-notes) · [Security](#security) ·
 [License](#license)
+
+---
+
+## Screenshots
+
+### On the phone
+
+Pages rotate on a timer; these are four of them, straight off the cover screen. All are 512 × 260 — the
+whole panel — and all use the `pixel` style with the `everforest` palette, which is one of 4 × 12
+combinations (see [Themes](#themes-style--palette)).
+
+| | |
+|---|---|
+| <img src="docs/img/cover-zeroserver.png" width="420" alt="A page monitoring a remote Linux server: CPU and RAM gauges, temperature, disk bar, uptime, RAM used"> | <img src="docs/img/cover-dunia.png" width="420" alt="A page with Jakarta weather, wind speed, BTC and ETH prices, a large clock with the date, and system load"> |
+| **`zeroserver`** — a Linux box scraped over the network through node_exporter: CPU, RAM, SoC temperature, disk, uptime. See [Monitoring other servers](#monitoring-other-servers). | **`dunia`** — weather from Open-Meteo, crypto prices, and a `clock` widget spanning two cells. |
+| <img src="docs/img/cover-pasar.png" width="420" alt="A full-width candlestick chart of the IHSG index showing 32 hourly candles and a 2.0 percent gain"> | <img src="docs/img/cover-token.png" width="420" alt="A full-width candlestick chart of the CCUSDT pair showing 40 four-hour candles and a 12.3 percent loss"> |
+| **`pasar`** — the Jakarta Composite index from Yahoo as a `candle` widget. The timeframe in the corner (`1j × 32` — 32 hourly candles) is derived from the data's own timestamps, not hand-written. | **`token`** — the same widget pointed at a Binance pair on a 4-hour timeframe. Both were installed from the [Chart token](#token--market-charts) tab without writing any config. |
+
+### The settings page, tab by tab
+
+Served by the phone itself on port 8099, opened from any browser on the network.
+
+<p align="center">
+  <img src="docs/img/ui-layar.png" width="900" alt="The Layar tab: a live 512x260 preview of the cover screen, a draggable page list with on/off switches in the sidebar, and a text-size slider">
+</p>
+
+**Layar** (Screen) — the preview is drawn by the same engine the phone uses, at 1:1. Click a cell to
+configure that widget, drag to swap positions, drag a page in the sidebar to reorder it, flip its switch
+to skip it (`server` is off here). The footer counts data sources: *20 running · 0 errors · 3 dead*.
+
+<p align="center">
+  <img src="docs/img/ui-katalog.png" width="900" alt="The Katalog tab listing physical sensors and phone metrics, each card showing its live reading and buttons to use it">
+</p>
+
+**Katalog** (Catalog) — everything this phone can actually measure, read live off the device with its
+current value, so you never guess whether a sensor exists. "Pakai + taruh di layar" (use + put on screen)
+creates the source *and* the widget in one click.
+
+<p align="center">
+  <img src="docs/img/ui-data.png" width="900" alt="The Sumber data tab: a table of data sources with status dots, type, current JSON value, and interval">
+</p>
+
+**Sumber data** (Data sources) — every source with a status light, its raw current value, and its
+interval. A failing source turns its dot red and grows a **Coba lagi** (Retry) button.
+
+<p align="center">
+  <img src="docs/img/ui-chart.png" width="900" alt="The Chart token tab: exchange picker, symbol search over 3683 Binance symbols, interval and candle-count fields">
+</p>
+
+**Chart token** — search 6 exchanges (3,683 symbols on Binance alone), **Cek dulu** (test first) fetches
+once through the phone so a wrong symbol surfaces before you install it.
+
+<p align="center">
+  <img src="docs/img/ui-umum.png" width="900" alt="The Umum tab: phone screen mode buttons, rotation, release-to-SamSprung buttons, brightness, page interval, text size, night schedule, corner radius">
+</p>
+
+**Umum** (General) — screen modes and rotation (both root-backed), handing the screen over to SamSprung,
+brightness, rotation interval, text scale, the night schedule, and the corner-radius slider.
 
 ---
 
@@ -143,7 +194,7 @@ one double-click access.
 ## The settings page
 
 Served by the phone at `http://<phone-ip>:8099/` — open it from a computer, a tablet, or another phone on
-the same network.
+the same network. ([Screenshots of every tab](#the-settings-page-tab-by-tab).)
 
 | Tab | What's in it |
 |---|---|
@@ -611,6 +662,7 @@ app/src/main/assets/
 tools-zeroserver.sh   node_exporter metrics collector
 tools-mockntfy.py     a mock ntfy server for testing
 fd                    the control script you run from your computer
+docs/img/             the screenshots in this README (cover-*.png come from `./fd shot`)
 ```
 
 > **Important when changing how widgets look:** the preview in `editor.html` is a **second
