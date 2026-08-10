@@ -1,4 +1,4 @@
-package id.zero.flipdash
+package id.zero.flipdash.system
 
 import android.content.Context
 import android.media.AudioAttributes
@@ -10,10 +10,13 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import org.json.JSONArray
-import org.json.JSONObject
+import id.zero.flipdash.core.Cfg
+import id.zero.flipdash.core.Log
+import id.zero.flipdash.core.Store
 import java.net.HttpURLConnection
 import java.net.URL
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Subscribes to ntfy topics over a long-lived JSON stream, so a message shows up on the cover
@@ -30,6 +33,16 @@ object Ntfy {
             put("priority", priority); put("tags", tags); put("time", timeSec)
             put("ageSec", (System.currentTimeMillis() - arrivedAt) / 1000)
         }
+    }
+
+    /**
+     * Warna satu pesan, dipakai widget ntfy maupun popup layar penuh: merah untuk prioritas
+     * darurat, kuning untuk tinggi, aksen untuk sisanya.
+     */
+    fun accentColor(m: Msg): Int = when {
+        m.priority >= 5 -> Cfg.color("bad")
+        m.priority == 4 -> Cfg.color("warn")
+        else -> Cfg.color("accent")
     }
 
     // Thread lama bisa masih hidup sesaat setelah reload; hanya generasi terkini boleh

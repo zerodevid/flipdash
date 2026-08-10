@@ -9,30 +9,49 @@
 
 ## Code layout
 
+The three classes Android itself starts stay in the root package, so their component names never
+move; everything else is grouped by what it does.
+
 ```
 app/src/main/java/id/zero/flipdash/
-  DashActivity.kt   the activity on display 1: window flags, 1 s ticker, day/night schedule
-  DashView.kt       all drawing: top bar, grid, ntfy popup, menu, rotation, touch
-  Widgets.kt        one function per widget type + stale-data detection
-  Skin.kt           drawing styles (modern/pixel/terminal/minimal) + theme fonts
-  Dc.kt             draw context: fonts, box-fitted text sizes, shape helpers
-  Palettes.kt       12 palettes + 4 styles, served to the settings page
-  Screen.kt         screen corner-radius detection
-  DashService.kt    foreground service, wakelock, watchdog, "released" state
-  Engine.kt         the data-fetch scheduler
-  Sources.kt        http / shell / device / sensor / static + time-aware URLs + prom parser
-  DeviceMetrics.kt  battery, cpu, ram, network, storage, uptime, wifi, thermal
-  SensorHub.kt      physical sensors (+ probing every sensor for the catalog)
-  Store.kt          last value per source + history for sparklines
-  Ntfy.kt           streaming subscription, sound/vibration, popup
-  Alarms.kt         alarm schedule, ringing/snooze state, alarm-stream audio
-  Displays.kt       phone screen modes + rotation
-  ConfigServer.kt   the tiny HTTP server: settings page + API
-  Cfg.kt            config load/save, hot reload, colour resolution
-  I18n.kt           the ~30 strings the phone draws, in every language (see language.md)
-  Fmt.kt  Log.kt  Shell.kt  BootReceiver.kt
+  DashActivity.kt     the activity on display 1: window flags, 1 s ticker, day/night schedule
+  DashService.kt      foreground service, wakelock, watchdog, "released" state
+  BootReceiver.kt     starts the service again after a reboot or an update
+  core/               the spine: config in, values out
+    Cfg.kt            config load/save, hot reload, colour resolution
+    Store.kt          last value per source + history for sparklines
+    Palettes.kt       12 palettes + 4 styles, served to the settings page
+    I18n.kt           the ~30 strings the phone draws, in every language (see language.md)
+    Fmt.kt  Log.kt  Shell.kt
+  data/               where a value comes from, and when
+    Engine.kt         the data-fetch scheduler
+    Sources.kt        http / shell / device / sensor / static + time-aware URLs
+    Payload.kt        json / prom / kv / lines / regex → a value tree
+    DeviceMetrics.kt  battery, cpu, ram, network, storage, uptime, wifi, thermal
+    SensorHub.kt      physical sensors (+ probing every sensor for the catalog)
+  render/             everything that puts pixels on the cover screen
+    DashView.kt       the page: top bar, widget grid, page rotation, touch
+    Overlays.kt       what covers the page: menu, ntfy popup, ringing alarm, night clock
+    Skin.kt           drawing styles (modern/pixel/terminal/minimal) + theme fonts
+    Dc.kt             draw context: fonts, box-fitted text sizes, shape helpers
+    widget/           one file per family, plus the frame around them all
+      Widgets.kt      the entry point: title, timeframe corner, stale/error marks
+      WidgetData.kt   value lookup, scaling, colour rules, templates, OHLC series
+      MeterWidgets.kt   value, gauge, bar, spark
+      ChartWidgets.kt   chart, candle
+      BoardWidgets.kt   status, list, text, ntfy
+      TimeWidgets.kt    clock, alarm, alarm list
+  system/             the phone around the app
+    Displays.kt       phone screen modes + rotation
+    Screen.kt         screen corner-radius detection
+    Ntfy.kt           streaming subscription, sound/vibration, popup
+    Alarms.kt         alarm schedule, ringing/snooze state, alarm-stream audio
+  web/                the settings page's server
+    ConfigServer.kt   sockets, threads, the token gate
+    Http.kt           request parsing and reply writing, nothing app-specific
+    Routes.kt         every endpoint in one list
 app/src/main/assets/
-  editor.html       the settings page (~2,600 lines, no framework)
+  editor.html       the settings page (~3,300 lines, no framework)
   i18n.js           the settings page's dictionaries, served at /i18n.js
   default_config.json
   icon.svg  icon-180.png   favicon and home-screen icon for the settings page
@@ -47,10 +66,17 @@ fd                    the control script you run from your computer
 docs/                 this documentation (cover-*.png come from `./fd shot`)
 ```
 
+Dependencies point one way: `core` imports nothing of its own, `data` builds on `core`, `render` and
+`system` build on those, and `web` sits on top of everything — it exists to expose the rest. The only
+upward references are to the three entry classes in the root package, which any layer may poke because
+they are what is actually running. When something low in the stack starts needing a drawing class, the
+logic is in the wrong package: `Cfg.widgetSpec` lives in `core` because the engine has to know where a
+widget points, and that is config shape rather than drawing.
+
 > **Important when changing how widgets look:** the preview in `editor.html` is a **second
 > implementation** of the drawing engine (JavaScript, entirely separate from the Kotlin). Change
-> `Widgets.kt`/`Skin.kt` and you must change its counterpart in `editor.html` too — otherwise the preview
-> lies to you.
+> `render/widget/*.kt` or `render/Skin.kt` and you must change its counterpart in `editor.html`
+> too — otherwise the preview lies to you.
 
 ## Testing the settings page
 

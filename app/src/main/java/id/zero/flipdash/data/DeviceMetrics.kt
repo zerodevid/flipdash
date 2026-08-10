@@ -1,4 +1,4 @@
-package id.zero.flipdash
+package id.zero.flipdash.data
 
 import android.content.Context
 import android.content.Intent
@@ -9,8 +9,10 @@ import android.os.BatteryManager
 import android.os.Environment
 import android.os.StatFs
 import android.os.SystemClock
-import org.json.JSONObject
+import id.zero.flipdash.core.Fmt
+import id.zero.flipdash.core.Shell
 import java.io.File
+import org.json.JSONObject
 
 /** Metrics that come from the phone itself. Each returns a flat JSON object. */
 object DeviceMetrics {

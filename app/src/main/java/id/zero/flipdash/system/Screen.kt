@@ -1,4 +1,4 @@
-package id.zero.flipdash
+package id.zero.flipdash.system
 
 import android.graphics.Path
 import android.graphics.Rect
@@ -7,6 +7,8 @@ import android.graphics.Region
 import android.os.Build
 import android.view.RoundedCorner
 import android.view.View
+import id.zero.flipdash.core.Cfg
+import id.zero.flipdash.core.Log
 
 /**
  * Panel cover Z Flip 3 sudutnya membulat, jadi konten di pojok bisa terpotong panel fisik.

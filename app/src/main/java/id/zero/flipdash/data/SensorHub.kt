@@ -1,12 +1,14 @@
-package id.zero.flipdash
+package id.zero.flipdash.data
 
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import org.json.JSONObject
+import id.zero.flipdash.core.Cfg
+import id.zero.flipdash.core.Log
 import java.util.concurrent.ConcurrentHashMap
+import org.json.JSONObject
 
 /**
  * Sensors push rather than poll, so they get their own always-registered listener and the

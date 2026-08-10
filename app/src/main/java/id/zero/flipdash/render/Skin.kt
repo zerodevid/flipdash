@@ -1,4 +1,4 @@
-package id.zero.flipdash
+package id.zero.flipdash.render
 
 import android.content.Context
 import android.graphics.Canvas
@@ -9,6 +9,8 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import id.zero.flipdash.core.Cfg
+import id.zero.flipdash.core.Log
 
 /**
  * How things are drawn, separate from what colour they are. Widgets ask Skin for a panel, a

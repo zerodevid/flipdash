@@ -1,9 +1,10 @@
-package id.zero.flipdash
+package id.zero.flipdash.render
 
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import id.zero.flipdash.core.Cfg
 
 /** Drawing context: one paint, one scale factor, a few helpers tuned for a 512x260 panel. */
 class Dc(val canvas: Canvas, val s: Float) {

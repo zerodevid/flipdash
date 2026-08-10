@@ -80,7 +80,7 @@ window.FD_I18N.de = {
 
 `locale` is a BCP 47 tag; it drives `toLocaleDateString` for the clock widget's date line.
 
-**2. The phone** — [`I18n.kt`](../app/src/main/java/id/zero/flipdash/I18n.kt): add the locale to
+**2. The phone** — [`core/I18n.kt`](../app/src/main/java/id/zero/flipdash/core/I18n.kt): add the locale to
 `locales`, a map of the ~30 on-device strings, and register it in `dicts`. That file lists every string
 the phone can draw, so it is short.
 

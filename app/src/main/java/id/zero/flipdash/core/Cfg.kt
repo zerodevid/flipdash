@@ -1,10 +1,10 @@
-package id.zero.flipdash
+package id.zero.flipdash.core
 
 import android.content.Context
 import android.graphics.Color
 import android.os.FileObserver
-import org.json.JSONObject
 import java.io.File
+import org.json.JSONObject
 
 /**
  * The whole app is driven by one JSON file. It lives on external app storage so it can be
@@ -89,6 +89,17 @@ object Cfg {
     }
 
     fun style(): String = json.optString("style").ifEmpty { "modern" }
+
+    /**
+     * A widget points at data either as `"value": "src.path"` or `"source"` + `"path"`.
+     * Config shape, not drawing: the engine reads it to know which values to remember.
+     */
+    fun widgetSpec(w: JSONObject): String? {
+        w.optString("value").takeIf { it.isNotEmpty() }?.let { return it }
+        val src = w.optString("source").takeIf { it.isNotEmpty() } ?: return null
+        val path = w.optString("path")
+        return if (path.isEmpty()) src else "$src.$path"
+    }
 
     /** Pengali untuk semua teks kecil (judul, satuan, baris daftar) — layar 1,9" butuh ini. */
     fun textScale(): Float = json.optDouble("textScale", 1.15).toFloat().coerceIn(0.7f, 2.0f)

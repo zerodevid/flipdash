@@ -1,8 +1,8 @@
-package id.zero.flipdash
+package id.zero.flipdash.core
 
+import java.util.concurrent.ConcurrentHashMap
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.concurrent.ConcurrentHashMap
 
 /** Latest value of every source, plus rolling history for sparklines. */
 object Store {

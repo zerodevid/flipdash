@@ -1,8 +1,11 @@
-package id.zero.flipdash
+package id.zero.flipdash.data
 
 import android.content.Context
 import android.os.Handler
 import android.os.HandlerThread
+import id.zero.flipdash.core.Cfg
+import id.zero.flipdash.core.Log
+import id.zero.flipdash.core.Store
 import org.json.JSONObject
 
 /**
@@ -94,7 +97,7 @@ object Engine {
             for (i in 0 until ws.length()) {
                 val w = ws.optJSONObject(i) ?: continue
                 if (w.optString("type") != "spark") continue
-                val spec = Widgets.specOf(w) ?: continue
+                val spec = Cfg.widgetSpec(w) ?: continue
                 Store.track(spec, w.optInt("points", 60))
             }
         }

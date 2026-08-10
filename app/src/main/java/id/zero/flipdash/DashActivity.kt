@@ -8,6 +8,12 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.View
 import android.view.WindowManager
+import id.zero.flipdash.core.Cfg
+import id.zero.flipdash.core.Log
+import id.zero.flipdash.data.Engine
+import id.zero.flipdash.render.DashView
+import id.zero.flipdash.render.Skin
+import id.zero.flipdash.system.Alarms
 import java.util.Calendar
 
 class DashActivity : Activity() {
@@ -39,7 +45,6 @@ class DashActivity : Activity() {
         Skin.init(this)
 
         view = DashView(this)
-        view.onLongPress = { Engine.refreshNow() }
         view.onMenuAction = { aksi ->
             when (aksi) {
                 // beri tahu dulu cara kembalinya, baru benar-benar melepas layar

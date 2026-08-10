@@ -1,4 +1,4 @@
-package id.zero.flipdash
+package id.zero.flipdash.core
 
 import java.io.File
 import java.util.concurrent.TimeUnit

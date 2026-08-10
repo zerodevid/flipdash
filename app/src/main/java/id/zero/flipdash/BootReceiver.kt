@@ -3,6 +3,8 @@ package id.zero.flipdash
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import id.zero.flipdash.core.Cfg
+import id.zero.flipdash.core.Log
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
