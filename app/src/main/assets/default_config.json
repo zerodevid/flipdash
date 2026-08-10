@@ -1,0 +1,133 @@
+{
+  // ---- tampilan ------------------------------------------------------------
+  "brightness": 0.35,
+  "nightBrightness": 0.02,
+  "pageIntervalSec": 15,
+  "burnInShiftSec": 90,
+  "burnInShiftPx": 2,
+  "showBar": true,
+  "startOnBoot": true,
+  "configServer": true,
+  "configPort": 8099,
+  "coverDisplayId": 1,
+
+  // rebut kembali cover screen kalau ada yang mengambil alih (mis. saat HP dilipat)
+  "reclaim": true,
+  "reclaimSec": 4,
+
+  // di luar jam ini layar meredup jadi jam kecil ("mode": "off" = biarkan layar mati)
+  "schedule": { "from": "05:30", "to": "23:59", "mode": "dim" },
+
+  // gaya: modern | pixel | terminal | minimal · palet: lihat /palettes.json
+  "textScale": 1.15,          // ukuran teks kecil; atur lewat slider di tab Umum
+  "style": "modern",
+  "palette": "midnight",
+
+  // ---- sumber data ---------------------------------------------------------
+  "sources": {
+    "batt":  { "type": "device", "metric": "battery", "intervalSec": 10 },
+    "cpu":   { "type": "device", "metric": "cpu", "intervalSec": 5 },
+    "mem":   { "type": "device", "metric": "mem", "intervalSec": 10 },
+    "net":   { "type": "device", "metric": "net", "intervalSec": 5 },
+    "stor":  { "type": "device", "metric": "storage", "intervalSec": 300 },
+    "up":    { "type": "device", "metric": "uptime", "intervalSec": 60 },
+    "wifi":  { "type": "device", "metric": "wifi", "intervalSec": 15 },
+    "therm": { "type": "device", "metric": "thermal", "zone": "cpu", "intervalSec": 15 },
+    "light": { "type": "sensor", "sensor": "light", "intervalSec": 5 },
+
+    // contoh API publik — tanpa API key
+    "cuaca": {
+      "type": "http",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=-6.2088&longitude=106.8456&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&timezone=Asia%2FJakarta",
+      "intervalSec": 900
+    },
+    // Coinbase tidak butuh API key dan tidak segalak rate limit CoinGecko
+    "btc": { "type": "http", "url": "https://api.coinbase.com/v2/prices/BTC-USD/spot", "intervalSec": 300 },
+    "eth": { "type": "http", "url": "https://api.coinbase.com/v2/prices/ETH-USD/spot", "intervalSec": 300 },
+
+    // layanan yang sudah jalan di HP ini — isi kredensialnya lalu hapus "disabled"
+    "adguard": {
+      "type": "http",
+      "url": "http://127.0.0.1/control/stats",
+      "basicAuth": { "user": "GANTI", "pass": "GANTI" },
+      "intervalSec": 60,
+      "disabled": true
+    },
+    "kuma": {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/metrics",
+      "format": "prom",
+      "basicAuth": { "user": "", "pass": "API_KEY_UPTIME_KUMA" },
+      "intervalSec": 60,
+      "disabled": true
+    },
+    "tailscale": {
+      "type": "shell",
+      "root": true,
+      "cmd": "/data/adb/tailscale/tailscale status --json 2>/dev/null || tailscale status --json",
+      "format": "json",
+      "intervalSec": 120,
+      "disabled": true
+    }
+  },
+
+  // ---- halaman -------------------------------------------------------------
+  "pages": [
+    {
+      "name": "sistem",
+      "cols": 3,
+      "rows": 2,
+      "widgets": [
+        { "type": "clock", "format": "HH:mm", "sub": "EEE, d MMM" },
+        { "type": "gauge", "title": "cpu", "source": "cpu", "path": "usage", "unit": "%",
+          "colorRules": [ { "gt": 85, "color": "bad" }, { "gt": 60, "color": "warn" }, { "color": "accent" } ] },
+        { "type": "gauge", "title": "batre", "source": "batt", "path": "level", "unit": "%",
+          "colorRules": [ { "lt": 15, "color": "bad" }, { "lt": 30, "color": "warn" }, { "color": "good" } ] },
+        { "type": "bar", "title": "ram", "source": "mem", "path": "usedPct", "unit": "%", "decimals": 0,
+          "sub": "{mem.usedMb:0}/{mem.totalMb:0} MB",
+          "colorRules": [ { "gt": 85, "color": "bad" }, { "color": "accent" } ] },
+        { "type": "spark", "title": "download", "source": "net", "path": "rxKbps",
+          "format": "compact", "unit": "k", "points": 90 },
+        { "type": "value", "title": "suhu cpu", "source": "therm", "path": "tempC", "unit": "°C", "decimals": 1,
+          "sub": "max {therm.maxC:0}° · batre {batt.tempC:0}°",
+          "colorRules": [ { "gt": 80, "color": "bad" }, { "gt": 68, "color": "warn" }, { "color": "good" } ] }
+      ]
+    },
+    {
+      "name": "server",
+      "cols": 3,
+      "rows": 2,
+      "widgets": [
+        { "type": "value", "title": "uptime", "source": "up", "path": "sec", "format": "duration" },
+        { "type": "gauge", "title": "wifi", "source": "wifi", "path": "quality", "unit": "%",
+          "colorRules": [ { "lt": 30, "color": "bad" }, { "lt": 55, "color": "warn" }, { "color": "good" } ] },
+        { "type": "bar", "title": "storage", "source": "stor", "path": "data.usedPct", "unit": "%", "decimals": 0,
+          "sub": "{stor.data.freeGb:0} GB free" },
+        { "type": "list", "title": "jaringan", "items": [
+          { "label": "rx", "value": "net.rxKbps", "unit": "k", "decimals": 0 },
+          { "label": "tx", "value": "net.txKbps", "unit": "k", "decimals": 0 },
+          { "label": "rssi", "value": "wifi.rssi", "unit": "dBm" }
+        ] },
+        { "type": "value", "title": "cahaya", "source": "light", "path": "value", "unit": "lx", "decimals": 0 },
+        { "type": "value", "title": "arus", "source": "batt", "path": "currentMa", "unit": "mA", "decimals": 0,
+          "sub": "{batt.voltV:2} V",
+          "colorRules": [ { "gt": 0, "color": "good" }, { "color": "fg" } ] }
+      ]
+    },
+    {
+      "name": "dunia",
+      "cols": 3,
+      "rows": 2,
+      "widgets": [
+        { "type": "value", "title": "jakarta", "source": "cuaca", "path": "current.temperature_2m",
+          "unit": "°C", "decimals": 1, "sub": "lembap {cuaca.current.relative_humidity_2m:0}%" },
+        { "type": "value", "title": "angin", "source": "cuaca", "path": "current.wind_speed_10m",
+          "unit": "km/j", "decimals": 0 },
+        { "type": "value", "title": "btc", "source": "btc", "path": "data.amount",
+          "format": "compact", "color": "warn", "sub": "eth {eth.data.amount|compact}" },
+        { "type": "clock", "format": "HH:mm:ss", "sub": "d MMMM yyyy", "w": 2 },
+        { "type": "value", "title": "beban", "source": "cpu", "path": "load1", "decimals": 2 }
+      ]
+    }
+  ]
+}

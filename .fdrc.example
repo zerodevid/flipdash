@@ -1,0 +1,14 @@
+# Salin jadi .fdrc lalu sesuaikan. Berkas .fdrc tidak masuk git.
+
+# Serial adb HP. Kosongkan kalau cuma satu perangkat tersambung —
+# skrip akan memakai perangkat itu otomatis.
+FLIPDASH_SERIAL=
+
+# IP HP untuk membuka halaman setting. Kosongkan untuk menanyakannya ke HP (wlan0).
+FLIPDASH_HOST=
+
+# Port halaman setting (bawaan 8099).
+#FLIPDASH_PORT=8099
+
+# Build butuh JDK 17.
+#export JAVA_HOME=/path/ke/jdk-17

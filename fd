@@ -1,0 +1,139 @@
+#!/bin/bash
+# FlipDash control script — jalankan dari Mac.
+#   ./fd deploy      build + install + start di cover screen
+#   ./fd start|stop  jalankan / matikan dashboard
+#   ./fd shot        screenshot cover screen (buka otomatis)
+#   ./fd ui          buka editor config di browser
+#   ./fd config get|put <file>
+#   ./fd cover on|off   paksa dua layar nyala (buat tes tanpa melipat HP)
+#   ./fd autostart install|remove
+#   ./fd log|state|doctor
+set -euo pipefail
+
+DIR="$(cd "$(dirname "$0")" && pwd)"
+
+# Setelan mesin sendiri (serial adb, IP HP, JAVA_HOME) tidak ditaruh di repo.
+# Isi lewat environment, atau taruh di .fdrc yang sudah masuk .gitignore:
+#   FLIPDASH_SERIAL=RXXXXXXXXXX
+#   FLIPDASH_HOST=100.x.y.z
+[ -f "$DIR/.fdrc" ] && . "$DIR/.fdrc"
+
+SERIAL="${FLIPDASH_SERIAL:-}"
+HOST="${FLIPDASH_HOST:-}"
+PORT="${FLIPDASH_PORT:-8099}"
+PKG=id.zero.flipdash
+ACT="$PKG/.DashActivity"
+# id fisik cover screen Z Flip 3; perangkat lain berbeda — lihat `adb shell dumpsys SurfaceFlinger --display-id`
+COVER_PHYS="${FLIPDASH_COVER_PHYS:-4630947232161729155}"
+COVER_DISPLAY="${FLIPDASH_COVER_DISPLAY:-1}"
+APK="$DIR/app/build/outputs/apk/debug/app-debug.apk"
+
+# Tanpa serial: pakai satu-satunya perangkat yang tersambung.
+if [ -z "$SERIAL" ]; then
+  SERIAL=$(adb devices | awk '$2=="device"{print $1}' | head -1)
+  [ -z "$SERIAL" ] && { echo "tidak ada perangkat adb. Set FLIPDASH_SERIAL atau sambungkan HP." >&2; exit 1; }
+fi
+
+a()    { adb -s "$SERIAL" "$@"; }
+sh_()  { adb -s "$SERIAL" shell "$@"; }
+root() { adb -s "$SERIAL" shell "su -c '$1'"; }
+
+# IP HP untuk halaman setting; ditanyakan ke HP-nya sendiri kalau tidak diset.
+host() {
+  if [ -z "$HOST" ]; then
+    HOST=$(sh_ "ip -f inet addr show wlan0 2>/dev/null" | awk '/inet /{print $2}' | cut -d/ -f1 | tr -d '\r' | head -1)
+    [ -z "$HOST" ] && { echo "IP HP tidak ketemu. Set FLIPDASH_HOST." >&2; exit 1; }
+  fi
+  echo "$HOST"
+}
+
+cmd_build() { (cd "$DIR" && ./gradlew :app:assembleDebug --console=plain -q); echo "APK: $APK"; }
+
+cmd_install() {
+  # --user 0 wajib: tanpa ini APK ikut terpasang di user DUAL_APP (95) milik Samsung dan
+  # salinan keduanya ikut polling + pegang wakelock diam-diam.
+  a install -r -g --user 0 "$APK"
+  root "pm uninstall --user 95 $PKG" >/dev/null 2>&1 || true
+  local uid
+  uid=$(sh_ "pm list packages -U | grep $PKG" | sed 's/.*uid://;s/,.*//' | tr -d '\r')
+  # Pre-approve root so `su` never opens a Magisk prompt on the dead main screen.
+  # logging=0: helper pencatat log Magisk (content call) crash di ROM ini tiap kali `su` dipakai,
+  # dan app ini memanggil su cukup sering (watchdog, mode layar, baca sysfs termal)
+  root "magisk --sqlite \"REPLACE INTO policies (uid,policy,until,logging,notification) VALUES($uid,2,0,0,0)\"" || true
+  root "dumpsys deviceidle whitelist +$PKG" >/dev/null || true
+  echo "terpasang (uid $uid), root granted, doze whitelisted"
+}
+
+cmd_start() { root "am start --display $COVER_DISPLAY -n $ACT" >/dev/null; echo "jalan di display $COVER_DISPLAY"; }
+cmd_stop()  { root "am force-stop $PKG"; echo "dihentikan"; }
+
+cmd_deploy() { cmd_build; cmd_install; cmd_start; }
+
+cmd_shot() {
+  local out="${1:-/tmp/flipdash.png}"
+  root "screencap -d $COVER_PHYS -p /sdcard/.flipdash_shot.png"
+  a pull /sdcard/.flipdash_shot.png "$out" >/dev/null
+  root "rm -f /sdcard/.flipdash_shot.png"
+  echo "$out"
+  [ -z "${NO_OPEN:-}" ] && open "$out" || true
+}
+
+cmd_cover() {
+  case "${1:-on}" in
+    on)  root "cmd device_state state 4"; echo "dua layar nyala (CONCURRENT)";;
+    off) root "cmd device_state state reset"; echo "kembali normal";;
+    fold) root "cmd device_state state 0"; echo "simulasi terlipat — JANGAN LUPA './fd cover off'";;
+  esac
+}
+
+CFG=/storage/emulated/0/Android/data/$PKG/files/config.json
+cmd_config() {
+  case "${1:-get}" in
+    get) a pull "$CFG" "${2:-$DIR/config.json}" >/dev/null && echo "${2:-$DIR/config.json}";;
+    put) a push "${2:-$DIR/config.json}" "$CFG" >/dev/null && echo "dikirim, dashboard reload otomatis";;
+    reset) sh_ "rm -f $CFG"; cmd_stop; cmd_start; echo "config dikembalikan ke bawaan";;
+  esac
+}
+
+cmd_ui()    { open "http://$(host):$PORT/${1:+?tab=$1}"; }   # ./fd ui katalog
+cmd_state() { curl -s --max-time 10 "http://$(host):$PORT/state.json" | python3 -m json.tool; }
+cmd_log()   { a logcat -d -s FlipDash | tail -40; }
+
+cmd_doctor() {
+  echo "== device =="; a get-state
+  echo "== proses =="; sh_ "ps -A -o PID,NAME | grep flipdash" || echo "TIDAK JALAN"
+  echo "== top display 1 =="; root "dumpsys activity activities" | grep -A2 "displayId=1" | head -5
+  echo "== config server =="; curl -s --max-time 5 "http://$(host):$PORT/health" || echo "tidak merespons"
+  echo; echo "== crash terakhir =="; a logcat -d -b crash | grep -A5 flipdash | tail -20 || true
+}
+
+# Autostart lewat Magisk service.d — lebih tahan banting daripada BOOT_COMPLETED,
+# karena app ini tidak directBootAware (lihat catatan SamSprung soal Direct Boot).
+cmd_autostart() {
+  case "${1:-install}" in
+    install)
+      root "cat > /data/adb/service.d/flipdash.sh <<'EOF'
+#!/system/bin/sh
+# FlipDash: tunggu boot & user unlock, lalu klaim cover screen.
+until [ \"\$(getprop sys.boot_completed)\" = 1 ]; do sleep 3; done
+sleep 20
+i=0
+while [ \$i -lt 60 ]; do
+  if dumpsys user | grep -q RUNNING_UNLOCKED; then
+    am start --display 1 -n $ACT >/dev/null 2>&1 && break
+  fi
+  i=\$((i+1)); sleep 5
+done
+EOF
+chmod 755 /data/adb/service.d/flipdash.sh"
+      root "ls -l /data/adb/service.d/flipdash.sh"
+      echo "autostart terpasang";;
+    remove) root "rm -f /data/adb/service.d/flipdash.sh"; echo "autostart dihapus";;
+  esac
+}
+
+case "${1:-deploy}" in
+  build|install|start|stop|deploy|shot|cover|config|ui|state|log|doctor|autostart)
+    c="$1"; shift; "cmd_$c" "$@";;
+  *) sed -n '2,12p' "$0"; exit 1;;
+esac

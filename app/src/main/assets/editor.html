@@ -1,0 +1,2599 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Setting FlipDash</title>
+<style>
+/* ---------------------------------------------------------------------------
+   Sistem desain: dark console, data-dense. Warna dari palet "RPA/Automation
+   Dashboard" (slate-950 + surface berlapis), tipografi Fira Sans/Fira Code —
+   pasangan yang direkomendasikan untuk dashboard & panel admin.
+   Font dibundel di APK (OFL) supaya halaman ini tetap utuh tanpa internet.
+--------------------------------------------------------------------------- */
+@font-face{font-family:'Fira Sans';src:url('/fonts/FiraSans-Regular.woff2') format('woff2');
+           font-weight:400;font-display:swap}
+@font-face{font-family:'Fira Sans';src:url('/fonts/FiraSans-SemiBold.woff2') format('woff2');
+           font-weight:600;font-display:swap}
+@font-face{font-family:'Fira Code';src:url('/fonts/FiraCode-Regular.woff2') format('woff2');
+           font-weight:400;font-display:swap}
+/* tema pixel/CRT untuk preview cover screen */
+@font-face{font-family:'PressStart2P';src:url('/fonts/PressStart2P.ttf') format('truetype');font-display:swap}
+@font-face{font-family:'VT323';src:url('/fonts/VT323.ttf') format('truetype');font-display:swap}
+
+:root{
+  color-scheme: dark;
+  --bg:#020617; --surface:#0B1120; --card:#0F172A; --card-2:#131F38;
+  --line:#1E293B; --line-strong:#334155;
+  --fg:#F8FAFC; --muted:#94A3B8; --dim:#64748B;
+  --primary:#3B82F6; --primary-soft:#1D4ED8; --on-primary:#F8FAFC;
+  --accent:#FBBF24; --good:#22C55E; --warn:#F59E0B; --bad:#EF4444;
+  --ring:0 0 0 3px rgba(59,130,246,.35);
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --r1:8px; --r2:12px; --r3:16px;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
+  --t:160ms cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--fg);font:15px/1.55 'Fira Sans',ui-sans-serif,system-ui,sans-serif;
+     -webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+.mono,code,pre,textarea{font-family:'Fira Code',ui-monospace,SFMono-Regular,Menlo,monospace}
+:focus-visible{outline:none;box-shadow:var(--ring);border-radius:var(--r1)}
+@media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important}}
+
+/* ---- kerangka ---- */
+#shell{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+#side{background:var(--surface);border-right:1px solid var(--line);padding:var(--s4) var(--s3);
+      position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:var(--s4);overflow:hidden}
+/* daftar halaman yang menggulir sendiri, supaya kartu statistik tetap menempel di bawah */
+#sidepages{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;padding:var(--s2) var(--s2) 0;font-weight:600;
+       letter-spacing:.02em;font-size:15px;color:var(--fg)}
+.brand svg{color:var(--primary)}
+.brand small{display:block;font-weight:400;font-size:11.5px;color:var(--dim);letter-spacing:.04em}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{display:flex;align-items:center;gap:10px;border:0;background:transparent;color:var(--muted);
+            padding:10px 11px;border-radius:var(--r1);text-align:left;font-size:14px;font-family:inherit;
+            cursor:pointer;transition:background var(--t),color var(--t);position:relative;min-height:40px}
+.nav button:hover{background:rgba(148,163,184,.08);color:var(--fg)}
+.nav button.on{background:var(--card-2);color:var(--fg);font-weight:600}
+.nav button.on::before{content:'';position:absolute;left:-11px;top:9px;bottom:9px;width:3px;
+                       border-radius:0 3px 3px 0;background:var(--primary)}
+.nav svg{width:17px;height:17px;flex:0 0 17px;stroke-width:1.9}
+.sidehead{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);
+          margin:0 var(--s2) var(--s2);font-weight:600}
+.pagelist{display:flex;flex-direction:column;gap:2px}
+.pagelist button{display:flex;justify-content:space-between;gap:var(--s2);border:0;background:transparent;
+                 color:var(--muted);padding:8px 11px;border-radius:var(--r1);font-size:13.5px;
+                 text-align:left;font-family:inherit;cursor:pointer;transition:background var(--t)}
+.pagelist button:hover{background:rgba(148,163,184,.08);color:var(--fg)}
+.pagelist button.on{background:var(--card-2);color:var(--fg)}
+.sidestat{flex:0 0 auto;padding:var(--s3);background:var(--card);border:1px solid var(--line);
+          border-radius:var(--r2);font-size:12.5px;color:var(--muted);line-height:1.6}
+
+#content{padding:var(--s5) var(--s5) 56px;max-width:1320px}
+.tophead{display:flex;align-items:center;gap:var(--s3);margin-bottom:var(--s5);flex-wrap:wrap;
+         position:sticky;top:0;z-index:20;background:linear-gradient(var(--bg) 72%,transparent);
+         padding:var(--s3) 0 var(--s4)}
+.tophead h1{font-size:20px;margin:0;font-weight:600;letter-spacing:-.01em}
+.spacer{flex:1}
+#status{font-size:12.5px;color:var(--muted);min-width:96px;text-align:right}
+#status.ok{color:var(--good)} #status.err{color:var(--bad)} #status.busy{color:var(--warn)}
+
+/* ---- kartu ---- */
+.card{background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 88%,#000));
+      border:1px solid var(--line);border-radius:var(--r3);padding:var(--s4);margin-bottom:var(--s4);
+      box-shadow:var(--shadow)}
+.card h2{margin:0 0 2px;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.card .sub{font-size:13px;color:var(--muted);margin-bottom:var(--s4);max-width:78ch}
+.split{display:grid;gap:var(--s4);grid-template-columns:minmax(420px,1.05fr) minmax(340px,.95fr);
+       align-items:start}
+
+/* ---- kontrol ---- */
+button{font:inherit;cursor:pointer;border-radius:var(--r1);border:1px solid var(--line-strong);
+       background:var(--card-2);color:var(--fg);padding:0 14px;min-height:38px;
+       transition:background var(--t),border-color var(--t),transform var(--t)}
+button:hover{border-color:var(--primary);background:color-mix(in srgb,var(--card-2) 80%,var(--primary) 12%)}
+button:active{transform:scale(.985)}
+button.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:600}
+button.primary:hover{background:var(--primary-soft);border-color:var(--primary-soft)}
+button.ghost{background:transparent}
+button.danger{border-color:#5B2230;color:#FCA5A5}
+button.danger:hover{background:rgba(239,68,68,.12);border-color:var(--bad)}
+button.sm{min-height:32px;padding:0 10px;font-size:13px}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line-strong);
+      border-radius:var(--r1);padding:9px 11px;width:100%;min-height:38px;transition:border-color var(--t)}
+input:hover,select:hover,textarea:hover{border-color:#475569}
+input[type=color]{padding:3px;height:38px;cursor:pointer}
+input[type=range]{padding:0;min-height:auto;border:0;background:transparent;accent-color:var(--primary);cursor:pointer}
+input[type=checkbox]{width:auto;min-height:auto;accent-color:var(--primary);cursor:pointer}
+label{display:block;font-size:12.5px;color:var(--muted);margin:0 0 6px;font-weight:500}
+.f{margin-bottom:var(--s3)}
+.row{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s3)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:6px 12px;border-radius:999px;border:1px solid var(--line-strong);background:var(--card-2);
+      font-size:13px;color:var(--muted);min-height:32px}
+.chip:hover{color:var(--fg)}
+.chip.on{border-color:var(--primary);color:var(--primary);background:rgba(59,130,246,.12)}
+
+/* ---- preview cover screen ---- */
+#screen{width:100%;max-width:100%;aspect-ratio:512/260;border-radius:var(--r2);display:block;
+        background:#000;border:1px solid var(--line-strong);touch-action:none;cursor:pointer;
+        box-shadow:0 12px 32px -18px rgba(0,0,0,.9)}
+.hint{font-size:12.5px;color:var(--dim);margin-top:10px}
+
+/* ---- tabel ---- */
+/* Tabel lebar harus menggulir di dalam wadahnya; kalau tidak, seluruh halaman ikut
+   bisa digeser ke samping di layar HP. */
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 calc(var(--s1) * -1)}
+table{width:100%;border-collapse:collapse;min-width:520px}
+.tablewrap table{min-width:560px}
+td,th{padding:11px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:13.5px;vertical-align:middle}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:600}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:rgba(148,163,184,.05)}
+.val{color:var(--muted);max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:8px;vertical-align:middle}
+.pill{font-size:11px;padding:3px 9px;border-radius:999px;background:var(--card-2);color:var(--muted);
+      border:1px solid var(--line)}
+.pill.warn{color:#1A1200;background:var(--warn);border-color:var(--warn);font-weight:600}
+.grup{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:600;
+      margin:var(--s4) 0 var(--s2);padding-top:var(--s3);border-top:1px solid var(--line)}
+.grup:first-of-type{margin-top:var(--s2);padding-top:0;border-top:0}
+.skel{background:linear-gradient(90deg,var(--card-2),var(--line),var(--card-2));
+      background-size:200% 100%;animation:sk 1.1s ease-in-out infinite;border-radius:var(--r1)}
+@keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* ---- galeri (katalog & palet) ---- */
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:var(--s3)}
+.item{background:var(--card-2);border:1px solid var(--line);border-radius:var(--r2);padding:var(--s3);
+      display:flex;flex-direction:column;gap:8px;transition:border-color var(--t),transform var(--t)}
+.item:hover{border-color:var(--line-strong);transform:translateY(-1px)}
+.item b{font-size:13.5px;font-weight:600}
+.item small{color:var(--muted);font-size:12px;line-height:1.45}
+.item .now{font-family:'Fira Code',monospace;font-size:11.5px;color:var(--primary);background:var(--bg);
+           border-radius:var(--r1);padding:6px 9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .acts{display:flex;gap:6px;margin-top:auto;flex-wrap:wrap}
+.item.on{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary) inset}
+.sw{display:flex;height:26px;border-radius:var(--r1);overflow:hidden;border:1px solid var(--line)}
+.sw i{flex:1;display:block}
+
+/* ---- dialog & daftar pilih ---- */
+dialog{border:1px solid var(--line-strong);background:var(--card);color:var(--fg);border-radius:var(--r3);
+       padding:0;width:min(620px,94vw);max-height:88vh;box-shadow:0 24px 64px -24px #000}
+dialog::backdrop{background:rgba(2,6,23,.72);backdrop-filter:blur(2px)}
+.dlg-h{padding:var(--s4);border-bottom:1px solid var(--line);font-weight:600;font-size:15px}
+.dlg-b{padding:var(--s4);overflow:auto;max-height:62vh}
+.dlg-f{padding:var(--s3) var(--s4);border-top:1px solid var(--line);display:flex;gap:var(--s2);justify-content:flex-end}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:var(--s2)}
+.pick button{display:flex;flex-direction:column;gap:3px;align-items:flex-start;padding:11px;text-align:left;
+             min-height:auto}
+.pick b{font-size:13.5px;font-weight:600}
+.pick small{color:var(--muted);font-size:11.5px;line-height:1.35}
+.plist{max-height:46vh;overflow:auto;margin-top:10px;border:1px solid var(--line);border-radius:var(--r2);
+       background:var(--bg)}
+.pgroup{padding:8px 12px;background:var(--card-2);border-bottom:1px solid var(--line);
+        display:flex;justify-content:space-between;align-items:center;position:sticky;top:0}
+.pgroup b{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}
+.pgroup span{font-size:11.5px;color:var(--dim)}
+.prow{display:flex;justify-content:space-between;gap:var(--s3);padding:9px 12px;cursor:pointer;
+      border-bottom:1px solid var(--line);font-family:'Fira Code',monospace;font-size:12.5px;
+      transition:background var(--t)}
+.prow:last-child{border-bottom:0}
+.prow:hover{background:rgba(59,130,246,.10)}
+.prow.on{background:rgba(59,130,246,.16)}
+.prow em{color:var(--primary);font-style:normal}
+.prow span{color:var(--muted);white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
+.pmore{padding:8px 12px;font-size:12.5px;color:var(--primary);cursor:pointer;border-bottom:1px solid var(--line)}
+.pickbtn{width:100%;text-align:left;display:flex;justify-content:space-between;gap:10px;align-items:center;
+         font-family:'Fira Code',monospace;font-size:12.5px}
+.pickbtn .cue{color:var(--muted);font-family:inherit}
+
+.out{background:var(--bg);border:1px solid var(--line);border-radius:var(--r2);padding:11px;margin-top:10px;
+     font-family:'Fira Code',monospace;font-size:12.5px;white-space:pre-wrap;max-height:200px;overflow:auto;
+     color:var(--muted)}
+textarea#raw{height:58vh;font-size:12.5px;line-height:1.6}
+.empty{color:var(--dim);font-size:13px;padding:var(--s2) 0}
+details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-bottom:10px}
+
+/* banner versi: disembunyikan lewat atribut [hidden], ditampilkan JS dengan .on —
+   sebelumnya style inline punya dua properti display sehingga selalu tampil */
+#usang{position:fixed;left:0;right:0;bottom:0;z-index:80;background:var(--warn);color:#1A1200;
+       padding:12px 16px;font-weight:600;font-size:14px;
+       display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}
+#usang[hidden]{display:none}
+#usang button{background:#1A1200;color:#F8FAFC;border:0;min-height:34px}
+#usang button:hover{background:#2A1E00}
+#sehat{border-color:#5B2230;color:#FCA5A5;background:rgba(239,68,68,.10);display:inline-flex;
+       align-items:center;gap:7px}
+#sehat[hidden]{display:none}
+#sehat:hover{background:rgba(239,68,68,.18);border-color:var(--bad)}
+#cari{display:inline-flex;align-items:center;gap:7px}
+#cari kbd{font:inherit;font-size:11px;color:var(--dim);border:1px solid var(--line-strong);
+          border-radius:5px;padding:1px 5px;background:var(--bg)}
+.cmdrow{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;border-radius:var(--r1)}
+.cmdrow[aria-selected="true"]{background:rgba(59,130,246,.16)}
+.cmdrow:hover{background:rgba(148,163,184,.10)}
+.cmdrow .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);
+           border:1px solid var(--line);border-radius:5px;padding:1px 6px;flex:0 0 auto}
+.cmdrow .t{flex:1;font-size:13.5px}
+.cmdrow .h{font-size:12px;color:var(--dim)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(8px);background:var(--card-2);
+       border:1px solid var(--line-strong);padding:11px 18px;border-radius:var(--r2);font-size:13.5px;
+       opacity:0;transition:opacity var(--t),transform var(--t);pointer-events:none;z-index:60;
+       box-shadow:var(--shadow)}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---- layar sempit ---- */
+.pagechips{display:none}
+@media(max-width:1000px){
+  /* target sentuh minimal 44px di perangkat sentuh */
+  .nav button,button,input,select{min-height:44px}
+  button.sm{min-height:36px}
+  #shell{grid-template-columns:1fr}
+  #side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);
+        padding:var(--s3);gap:var(--s3)}
+  .brand{padding:0}
+  .nav{flex-direction:row;flex-wrap:wrap;gap:6px}
+  .nav button{padding:8px 12px}
+  .nav button.on::before{display:none}
+  #sidepages,.sidestat{display:none}
+  .split{grid-template-columns:1fr}
+  .pagechips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:var(--s3)}
+  .tophead{gap:var(--s2)}
+  .tophead h1{font-size:17px;flex:1 1 100%}
+  #cari .klabel,#cari kbd{display:none}
+  #content{padding:var(--s3) var(--s3) 40px}
+  .tophead{padding-top:var(--s2)}
+  .grid3{grid-template-columns:1fr 1fr}
+}
+@media(max-width:560px){.grid2,.grid3{grid-template-columns:1fr}}
+#shell>*,.split>*,#content{min-width:0}
+</style>
+</head>
+<body>
+
+<div id="shell">
+  <aside id="side">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" width="20" height="20"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="5" y="2" width="14" height="20" rx="3"/><path d="M5 9h14"/>
+      </svg>
+      <span>FlipDash<small>cover screen console</small></span>
+    </div>
+    <div class="nav" id="nav">
+      <button data-tab="layar" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Layar</span></button>
+      <button data-tab="katalog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4L12 3Z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg><span>Katalog</span></button>
+      <button data-tab="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg><span>Sumber data</span></button>
+      <button data-tab="chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l3.5-4 3 2.5L20 7"/></svg><span>Chart token</span></button>
+      <button data-tab="notif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg><span>Notifikasi</span></button>
+      <button data-tab="umum"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span>Umum</span></button>
+      <button data-tab="json"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1"/><path d="M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1"/></svg><span>JSON</span></button>
+    </div>
+    <div id="sidepages"></div>
+    <div class="sidestat" id="sidestat"></div>
+  </aside>
+
+  <div id="content">
+    <div class="tophead">
+      <h1 id="ptitle">Layar</h1>
+      <div class="spacer"></div>
+      <label class="row" style="margin:0;gap:6px;font-size:12.5px;color:var(--dim)">
+        <input type="checkbox" id="auto" checked style="width:auto"> kirim otomatis
+      </label>
+      <button id="cari" class="ghost sm" title="Cari apa saja (⌘K)" aria-label="Cari apa saja">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <span class="klabel">Cari</span><kbd>⌘K</kbd>
+  </button>
+  <button id="undo" class="ghost sm">Undo</button>
+      <button id="save" class="primary">Simpan ke HP</button>
+      <button id="sehat" class="sm" hidden></button>
+  <span id="status"></span>
+    </div>
+    <div id="app"></div>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <div class="dlg-h" id="dlgTitle"></div>
+  <div class="dlg-b" id="dlgBody"></div>
+  <div class="dlg-f" id="dlgFoot"></div>
+</dialog>
+<div id="toast"></div>
+<div id="usang" hidden>
+  <span>Aplikasi di HP sudah diperbarui — halaman ini versi lama.</span>
+  <button onclick="location.reload()">Muat ulang</button>
+</div>
+
+<script>
+// ---------------------------------------------------------------- state ----
+let cfg = null, live = {}, sensors = [], catalog = null, cfgVersion = '';
+let skins = {palettes:[], styles:[]};
+let screenInfo = {cornerRadius: 0};
+let displayInfo = {mode:'auto', state:'', modes:[]};
+let buildId = null;
+let tokenPick = {bursa:'binance', simbol:'BTCUSDT', tf:'1j', jenis:'candle', jumlah:40};
+let simbolCache = {};
+let page = 0, sel = -1, tab = 'layar';
+let history = [], sendTimer = null;
+
+const DEF_THEME = {bg:'#000000',panel:'#0B0E13',line:'#1A212B',fg:'#E8EDF2',dim:'#6D7A88',
+                   accent:'#4CC2FF',good:'#3DDC84',warn:'#FFB020',bad:'#FF4D4D'};
+const paletteColors = id => (skins.palettes.find(p => p.id === id) || {}).colors || null;
+const THEME = () => Object.assign({}, DEF_THEME, paletteColors(cfg.palette) || {}, cfg.theme || {});
+const STYLE = () => (cfg && cfg.style) || 'modern';
+const COLORS = ['fg','accent','good','warn','bad','dim'];
+const COLOR_NAMA = {fg:'putih',accent:'biru',good:'hijau',warn:'kuning',bad:'merah',dim:'abu'};
+const TITLES = {layar:'Layar', katalog:'Katalog — apa saja yang bisa dipantau',
+                data:'Sumber data', chart:'Chart token & pasar', notif:'Notifikasi (ntfy.sh)',
+                umum:'Pengaturan umum', json:'JSON mentah'};
+
+const METRICS = {
+  battery:['Baterai','persen, suhu, arus masuk/keluar, status ngecas'],
+  cpu:['CPU','pemakaian %, jumlah core, load average'],
+  mem:['RAM','terpakai MB dan %, swap'],
+  net:['Jaringan','kecepatan download/upload sekarang'],
+  storage:['Penyimpanan','terpakai & sisa GB'],
+  uptime:['Lama menyala','sudah berapa lama HP hidup'],
+  wifi:['Wi-Fi','kekuatan sinyal, kecepatan, frekuensi'],
+  thermal:['Suhu SoC','rata-rata & maksimum zona CPU']
+};
+const SENSOR_NAMA = {
+  light:['Cahaya','terang ruangan dalam lux'],
+  proximity:['Jarak','sensor dekat/jauh di atas layar'],
+  pressure:['Tekanan udara','hPa, bisa jadi perkiraan ketinggian'],
+  humidity:['Kelembapan','% RH'],
+  ambient_temp:['Suhu ruangan','°C'],
+  accelerometer:['Akselerometer','getaran & kemiringan (m/s²)'],
+  gyroscope:['Giroskop','kecepatan putar'],
+  magnetic:['Medan magnet','µT, bisa dipakai jadi kompas'],
+  rotation:['Orientasi','vektor rotasi HP'],
+  step_counter:['Penghitung langkah','jumlah langkah sejak HP nyala'],
+  significant_motion:['Deteksi gerak','memicu saat HP digerakkan']
+};
+const TYPES = {
+  value:['Angka','angka besar + satuan'],
+  gauge:['Meteran','busur setengah lingkaran'],
+  bar:['Batang','bar horizontal + persen'],
+  spark:['Grafik','garis riwayat naik-turun'],
+  chart:['Chart harga','garis harga dari API: BTC, ETH, IHSG'],
+  candle:['Candlestick','lilin OHLC — buka/tinggi/rendah/tutup'],
+  ntfy:['Notifikasi','pesan ntfy.sh terakhir'],
+  status:['Status','daftar titik hijau/merah'],
+  list:['Daftar','beberapa baris label + nilai'],
+  text:['Teks','kalimat bebas + data'],
+  clock:['Jam','jam dan tanggal'],
+  blank:['Kosong','pengisi ruang']
+};
+const KOTA = {
+  'Jakarta':[-6.2088,106.8456], 'Bandung':[-6.9175,107.6191], 'Surabaya':[-7.2575,112.7521],
+  'Yogyakarta':[-7.7956,110.3695], 'Medan':[3.5952,98.6722], 'Denpasar':[-8.6705,115.2126],
+  'Makassar':[-5.1477,119.4327]
+};
+
+const $ = s => document.querySelector(s);
+const el = (t, a={}, ...kids) => {
+  const n = document.createElement(t);
+  for (const [k,v] of Object.entries(a)) {
+    if (k === 'class') n.className = v;
+    else if (k === 'html') n.innerHTML = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (v !== null && v !== undefined) n.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k !== null && k !== undefined) n.append(k);
+  return n;
+};
+const status = (t, c='') => { const s = $('#status'); s.textContent = t; s.className = c; };
+let toastT = null;
+/** toast(pesan) atau toast(pesan, true) untuk menyertakan tombol Urungkan. */
+function toast(msg, bisaUrung) {
+  const t = $('#toast');
+  t.innerHTML = '';
+  t.append(el('span',{}, msg));
+  if (bisaUrung) t.append(el('button',{class:'sm',style:'margin-left:12px',
+    onclick:()=>{ t.classList.remove('on'); undo(); }},'Urungkan'));
+  t.classList.add('on');
+  t.style.pointerEvents = bisaUrung ? 'auto' : 'none';
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('on'), bisaUrung ? 7000 : 2600);
+}
+
+// ------------------------------------------------------------ jembatan ----
+const q = () => location.search;
+const stripComments = t => t.split('\n').filter(l => !l.trimStart().startsWith('//')).join('\n');
+
+async function loadConfig() {
+  const r = await fetch('/config.json' + q());
+  cfgVersion = r.headers.get('X-Config-Version') || '';
+  const t = await r.text();
+  cfg = JSON.parse(stripComments(t));
+  cfg.pages = cfg.pages || [];
+  cfg.sources = cfg.sources || {};
+  if (page >= cfg.pages.length) page = 0;
+}
+async function loadSkins() {
+  try { skins = await (await fetch('/palettes.json' + q())).json(); } catch (e) {}
+}
+async function loadLive() {
+  try {
+    const j = await (await fetch('/state.json' + q())).json();
+    live = j.sources || {}; sensors = j.sensorsAvailable || [];
+    screenInfo = j.screen || screenInfo;
+    if (j.build) {
+      if (buildId === null) buildId = j.build;
+      else if (j.build !== buildId) {
+        const bar = $('#usang'); if (bar) bar.hidden = false;
+      }
+    }
+    displayInfo = j.display || displayInfo;
+  } catch (e) {}
+}
+function snapshot() { history.push(JSON.stringify(cfg)); if (history.length > 60) history.shift(); }
+
+function changed() {
+  render();
+  if ($('#auto').checked) {
+    clearTimeout(sendTimer); status('menyimpan…', 'busy');
+    sendTimer = setTimeout(save, 900);
+  } else status('ada perubahan belum dikirim', 'busy');
+}
+/**
+ * Perubahan nilai (ketik, geser slider) hanya memperbarui model + preview. render() membangun
+ * ulang seluruh DOM, jadi memanggilnya per ketukan tombol membuat input kehilangan fokus —
+ * praktisnya kolom teks cuma bisa diisi satu huruf.
+ */
+function touched() {
+  if (tab === 'layar') drawScreen();
+  if ($('#auto').checked) {
+    clearTimeout(sendTimer); status('menyimpan…', 'busy');
+    sendTimer = setTimeout(save, 900);
+  } else status('ada perubahan belum dikirim', 'busy');
+}
+
+async function save() {
+  clearTimeout(sendTimer); status('menyimpan…', 'busy');
+  const r = await fetch('/config.json' + q(), {method:'POST',
+    headers: {'X-Config-Version': cfgVersion}, body: JSON.stringify(cfg, null, 2)});
+  const j = await r.json().catch(() => ({ok:false, error:'respons tidak terbaca'}));
+  if (r.status === 409) {
+    // config di HP diubah dari tempat lain (tab setting lain, atau ./fd config put)
+    $('#auto').checked = false;
+    status('config di HP berubah dari tempat lain — pilih mau pakai yang mana', 'err');
+    dialog('Config di HP sudah berubah', [
+      el('div',{}, 'Config di HP diubah dari tempat lain sejak halaman ini dibuka. ' +
+        'Menyimpan sekarang akan menimpanya dengan versi yang ada di layar ini.'),
+      el('div',{class:'sub',style:'margin-top:10px'}, 'Pilih "Ambil dari HP" kalau ragu — perubahanmu di halaman ini akan hilang.')
+    ], [
+      ['Ambil dari HP', async () => { $('#dlg').close(); await loadConfig(); render();
+        status('dimuat ulang dari HP','ok'); $('#auto').checked = true; }, 'primary'],
+      ['Timpa dengan versi ini', async () => {
+        $('#dlg').close();
+        const rr = await fetch('/config.json' + q(), {method:'POST', body: JSON.stringify(cfg, null, 2)});
+        const jj = await rr.json().catch(() => ({}));
+        cfgVersion = jj.version || cfgVersion;
+        status(jj.ok ? 'ditimpa' : 'gagal', jj.ok ? 'ok' : 'err');
+        $('#auto').checked = true;
+      }]
+    ]);
+    return;
+  }
+  if (j.ok && j.version) cfgVersion = j.version;
+  status(j.ok ? 'tersimpan · layar HP berubah' : ('gagal: ' + j.error), j.ok ? 'ok' : 'err');
+  if (j.ok) setTimeout(() => status(''), 2500);
+}
+function undo() {
+  const prev = history.pop();
+  if (!prev) return status('tidak ada yang bisa dibatalkan');
+  cfg = JSON.parse(prev); render();
+  if ($('#auto').checked) save();
+}
+
+// ------------------------------------------------------------ data path ----
+function walk(prefix, v, out, depth = 0) {
+  if (v === null || typeof v !== 'object' || depth > 4) { out.push([prefix, fmtVal(v)]); return; }
+  if (Array.isArray(v)) { v.slice(0, 8).forEach((e, i) => walk(prefix + '.' + i, e, out, depth + 1)); return; }
+  for (const k of Object.keys(v)) walk(prefix ? prefix + '.' + k : k, v[k], out, depth + 1);
+}
+function fmtVal(v) {
+  if (typeof v === 'number') return Math.round(v * 100) / 100;
+  if (typeof v === 'string' && v.length > 26) return v.slice(0, 26) + '…';
+  return String(v);
+}
+function allPaths() {
+  const out = [];
+  for (const [id, e] of Object.entries(live)) {
+    if (e.error) { out.push([id, '⚠ ' + e.error]); continue; }
+    walk(id, e.value, out);
+  }
+  return out;
+}
+function getVal(spec) {
+  if (!spec) return undefined;
+  const parts = String(spec).replace(/\[/g,'.').replace(/\]/g,'').split('.').filter(Boolean);
+  let cur = (live[parts[0]] || {}).value;
+  for (let i = 1; i < parts.length; i++) { if (cur === null || cur === undefined) return undefined; cur = cur[parts[i]]; }
+  return cur;
+}
+const specOf = w => w.value ? w.value : (w.source ? (w.path ? w.source + '.' + w.path : w.source) : '');
+function setSpec(w, spec) {
+  delete w.value;
+  const i = spec.indexOf('.');
+  w.source = i < 0 ? spec : spec.slice(0, i);
+  w.path = i < 0 ? '' : spec.slice(i + 1);
+}
+const numOf = w => {
+  const v = getVal(specOf(w));
+  const n = typeof v === 'number' ? v : parseFloat(v);
+  return isNaN(n) ? null : n * (w.scale ?? 1) + (w.offset ?? 0);
+};
+
+// -------------------------------------------------------------- format ----
+function fmtNum(v, d) { const s = v.toFixed(Math.max(0, Math.min(6, d|0))); return /^-0(\.0*)?$/.test(s) ? s.slice(1) : s; }
+function compact(v, d=1){ const a=Math.abs(v);
+  if(a>=1e9) return fmtNum(v/1e9,d)+'G'; if(a>=1e6) return fmtNum(v/1e6,d)+'M';
+  if(a>=1e3) return fmtNum(v/1e3,d)+'K'; return fmtNum(v, a<10?d:0); }
+function bytes(b){ const u=['B','KB','MB','GB','TB']; let v=b,i=0;
+  while(v>=1024&&i<u.length-1){v/=1024;i++} return fmtNum(v,v<10&&i>0?1:0)+u[i]; }
+function duration(s){ s=Math.floor(s); const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);
+  return d>0?`${d}h ${h}j`:h>0?`${h}j ${m}m`:`${m}m`; }
+function applyFmt(v, f, d) {
+  if (f === 'compact') return compact(v);
+  if (f === 'bytes') return bytes(v);
+  if (f === 'duration') return duration(v);
+  if (f === 'int') return fmtNum(v, 0);
+  return fmtNum(v, d ?? 0);
+}
+function template(s) {
+  return String(s || '').replace(/\{([^}]+)\}/g, (_, body) => {
+    let f = null, d = 1;
+    const bar = body.indexOf('|'); if (bar >= 0) { f = body.slice(bar+1); body = body.slice(0,bar); }
+    const c = body.lastIndexOf(':');
+    if (c >= 0 && !isNaN(parseInt(body.slice(c+1)))) { d = parseInt(body.slice(c+1)); body = body.slice(0,c); }
+    const v = getVal(body.trim());
+    const n = typeof v === 'number' ? v : parseFloat(v);
+    return isNaN(n) ? (v === undefined ? '—' : String(v)) : applyFmt(n, f, d);
+  });
+}
+function colorFor(w, v) {
+  const th = THEME(), pick = c => (c && c.startsWith('#')) ? c : (th[c] || th.fg);
+  for (const r of (w.colorRules || [])) {
+    if (v === null || v === undefined) break;
+    const ok = (r.gt === undefined || v > r.gt) && (r.lt === undefined || v < r.lt) && (r.eq === undefined || v === r.eq);
+    if (ok) return pick(r.color);
+  }
+  return pick(w.color);
+}
+
+// ------------------------------------------------------------- preview ----
+// Cermin dari Skin.kt — kalau yang di HP berubah, yang di sini harus ikut.
+const hex2rgb = h => { h = (h||'#000').replace('#',''); if (h.length===3) h = h.split('').map(c=>c+c).join('');
+  return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)]; };
+const rgba = (h,a) => { const [r,g,b] = hex2rgb(h); return `rgba(${r},${g},${b},${a})`; };
+const lighten = (h,f) => { const [r,g,b] = hex2rgb(h);
+  const m = v => Math.round(v + (255-v)*f);
+  return `rgb(${m(r)},${m(g)},${m(b)})`; };
+
+function styleFont(size, weight) {
+  const st = STYLE();
+  // hanya teks kecil yang diskalakan; angka besar sudah dipaskan lewat fitSize
+  const ts = Math.min(2.0, Math.max(0.7, (cfg && cfg.textScale) || 1.15));
+  const k = weight >= 700 ? 1 : (st === 'pixel' ? 0.85 : st === 'terminal' ? 1.35 : 1) * ts;
+  if (st === 'pixel') return `${weight} ${size*k}px 'PressStart2P',monospace`;
+  if (st === 'terminal') return `${weight} ${size*k}px 'VT323',monospace`;
+  return `${weight} ${size}px "Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif`;
+}
+
+const SK = {
+  radius: () => STYLE() === 'pixel' ? 0 : (STYLE() === 'modern' ? 8 : 6),
+
+  bg(g, w, h, th) {
+    g.fillStyle = th.bg; g.fillRect(0,0,w,h);
+    const st = STYLE();
+    if (st === 'terminal') {
+      g.fillStyle = rgba(th.fg, .04);
+      for (let y=0; y<h; y+=3) g.fillRect(0,y,w,1);
+    } else if (st === 'pixel') {
+      g.fillStyle = rgba(th.line, .5);
+      for (let y=8; y<h; y+=8) for (let x=8; x<w; x+=8) g.fillRect(x,y,1,1);
+    }
+  },
+
+  panel(g, x, y, w, h, th, sel) {
+    const st = STYLE();
+    if (st === 'pixel') {
+      g.fillStyle = th.panel; g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));
+      g.strokeStyle = th.line; g.lineWidth = 2;
+      g.strokeRect(Math.round(x)+1,Math.round(y)+1,Math.round(w)-2,Math.round(h)-2);
+    } else if (st === 'terminal') {
+      g.fillStyle = rgba(th.panel, .67); g.fillRect(x,y,w,h);
+      g.strokeStyle = th.line; g.lineWidth = 1;
+      const t = 6;
+      g.beginPath();
+      g.moveTo(x,y+t); g.lineTo(x,y); g.lineTo(x+t,y);
+      g.moveTo(x+w-t,y); g.lineTo(x+w,y); g.lineTo(x+w,y+t);
+      g.moveTo(x,y+h-t); g.lineTo(x,y+h); g.lineTo(x+t,y+h);
+      g.moveTo(x+w-t,y+h); g.lineTo(x+w,y+h); g.lineTo(x+w,y+h-t);
+      g.stroke();
+    } else if (st === 'minimal') {
+      rrect(g,x+.5,y+.5,w-1,h-1,6,th.panel,th.line);
+    } else {
+      const grad = g.createLinearGradient(x,y,x,y+h);
+      grad.addColorStop(0, lighten(th.panel,.06)); grad.addColorStop(1, th.panel);
+      rrect(g,x+.5,y+.5,w-1,h-1,8,grad,null);
+      rrect(g,x+1.5,y+1.5,w-3,h-3,7,null,'rgba(255,255,255,.055)');
+      rrect(g,x+.5,y+.5,w-1,h-1,8,null,th.line);
+    }
+    if (sel) { g.strokeStyle = th.accent; g.lineWidth = 1.5;
+      if (st === 'pixel') g.strokeRect(x,y,w,h);
+      else { g.beginPath(); g.roundRect(x,y,w,h,SK.radius()); g.stroke(); } }
+  },
+
+  gauge(g, cx, cy, r, frac, col, stroke, th) {
+    const st = STYLE(), A = 135*Math.PI/180, SW = 270*Math.PI/180;
+    g.lineWidth = stroke;
+    if (st === 'pixel') {
+      g.lineCap = 'butt'; const seg = 18, on = Math.round(frac*seg);
+      for (let i=0;i<seg;i++){
+        const a0 = A + SW/seg*i + 0.026, a1 = A + SW/seg*(i+1) - 0.026;
+        g.strokeStyle = i < on ? col : th.line;
+        g.beginPath(); g.arc(cx,cy,r,a0,a1); g.stroke();
+      }
+      return;
+    }
+    if (st === 'terminal') {
+      g.lineCap = 'butt'; g.lineWidth = 1.5; g.strokeStyle = th.line;
+      g.beginPath(); g.arc(cx,cy,r,A,A+SW); g.stroke();
+      g.lineWidth = stroke*.7; g.strokeStyle = col;
+      if (frac>0){ g.beginPath(); g.arc(cx,cy,r,A,A+SW*frac); g.stroke(); }
+      g.fillStyle = rgba(th.dim,.55);
+      for (let i=0;i<=10;i++){ const a = A + SW/10*i;
+        g.fillRect(cx+Math.cos(a)*(r+stroke*.6)-.5, cy+Math.sin(a)*(r+stroke*.6)-.5, 1, 1); }
+      return;
+    }
+    g.lineCap = 'round';
+    g.strokeStyle = st === 'modern' ? rgba(th.line,.8) : th.line;
+    g.beginPath(); g.arc(cx,cy,r,A,A+SW); g.stroke();
+    if (frac > 0) {
+      if (st === 'modern') {
+        const grad = g.createLinearGradient(cx-r,cy-r,cx+r,cy+r);
+        grad.addColorStop(0,col); grad.addColorStop(1,lighten(col,.45));
+        g.strokeStyle = grad;
+      } else g.strokeStyle = col;
+      g.beginPath(); g.arc(cx,cy,r,A,A+SW*frac); g.stroke();
+      if (st === 'modern') {
+        const a = A + SW*frac;
+        g.fillStyle = lighten(col,.6); g.beginPath();
+        g.arc(cx+Math.cos(a)*r, cy+Math.sin(a)*r, stroke*.28, 0, 7); g.fill();
+      }
+    }
+  },
+
+  bar(g, x, y, w, h, frac, col, th) {
+    const st = STYLE();
+    if (st === 'pixel') {
+      const block = 6, gap = 2, to = x + w*frac;
+      for (let bx = x; bx + block <= x + w; bx += block + gap) {
+        g.fillStyle = (bx + block <= to) ? col : th.line;
+        g.fillRect(bx, y, block, h);
+      }
+      return;
+    }
+    if (st === 'terminal') {
+      g.strokeStyle = th.line; g.lineWidth = 1; g.strokeRect(x,y,w,h);
+      g.fillStyle = col; if (frac>0) g.fillRect(x+2,y+2,(w-4)*frac,h-4);
+      return;
+    }
+    rrect(g,x,y,w,h,h/2,th.line,null);
+    if (frac > 0) {
+      const fw = Math.max(h, w*frac);
+      let fill = col;
+      if (st === 'modern') { const grad = g.createLinearGradient(x,y,x+fw,y);
+        grad.addColorStop(0,col); grad.addColorStop(1,lighten(col,.4)); fill = grad; }
+      rrect(g,x,y,fw,h,h/2,fill,null);
+    }
+  },
+
+  spark(g, x, y, w, h, hist, col, fill, th) {
+    if (hist.length < 2 || h <= 2) return;
+    const st = STYLE(), lo = Math.min(...hist), hi = Math.max(...hist);
+    const span = (hi-lo) || 1;
+    const px = i => x + w/(hist.length-1)*i, py = v => y + h - (v-lo)/span*h;
+    if (st === 'pixel') {
+      const cols = Math.max(6, Math.min(28, Math.floor(w/7))), colW = w/cols, bar = colW-2;
+      for (let c=0;c<cols;c++){
+        const from = Math.floor(c*hist.length/cols), to = Math.max(from+1, Math.floor((c+1)*hist.length/cols));
+        const slice = hist.slice(from, to);
+        const avg = slice.reduce((a,b)=>a+b,0)/slice.length;
+        const bx = x + colW*c, by = py(avg);
+        if (fill) { g.fillStyle = rgba(col,.31); g.fillRect(bx,by,bar,y+h-by); }
+        g.fillStyle = col; g.fillRect(bx,by,bar,2);
+      }
+      return;
+    }
+    g.beginPath(); g.moveTo(px(0),py(hist[0]));
+    if (st === 'modern') {
+      for (let i=1;i<hist.length;i++){
+        const x0=px(i-1), y0=py(hist[i-1]), x1=px(i), y1=py(hist[i]);
+        g.quadraticCurveTo(x0,y0,(x0+x1)/2,(y0+y1)/2);
+      }
+      g.lineTo(px(hist.length-1), py(hist[hist.length-1]));
+    } else for (let i=1;i<hist.length;i++) g.lineTo(px(i),py(hist[i]));
+    const line = new Path2D(); // salin jejak untuk area isi
+    if (fill && st !== 'terminal') {
+      g.save(); g.lineTo(x+w,y+h); g.lineTo(x,y+h); g.closePath();
+      const grad = g.createLinearGradient(x,y,x,y+h);
+      grad.addColorStop(0, rgba(col, st==='modern'?.43:.24)); grad.addColorStop(1, rgba(col,0));
+      g.fillStyle = grad; g.fill(); g.restore();
+      // gambar ulang garisnya karena path sudah ditutup
+      g.beginPath(); g.moveTo(px(0),py(hist[0]));
+      if (st === 'modern') { for (let i=1;i<hist.length;i++){
+          const x0=px(i-1), y0=py(hist[i-1]), x1=px(i), y1=py(hist[i]);
+          g.quadraticCurveTo(x0,y0,(x0+x1)/2,(y0+y1)/2); }
+        g.lineTo(px(hist.length-1), py(hist[hist.length-1]));
+      } else for (let i=1;i<hist.length;i++) g.lineTo(px(i),py(hist[i]));
+    }
+    g.strokeStyle = col; g.lineWidth = st==='terminal'?1.2:1.8;
+    g.lineJoin='round'; g.lineCap='round'; g.stroke();
+    if (st === 'modern') {
+      const lx = px(hist.length-1), ly = py(hist[hist.length-1]);
+      g.fillStyle = rgba(col,.27); g.beginPath(); g.arc(lx,ly,3.2,0,7); g.fill();
+      g.fillStyle = lighten(col,.5); g.beginPath(); g.arc(lx,ly,1.7,0,7); g.fill();
+    }
+  },
+
+  dot(g, x, y, r, col) {
+    const st = STYLE();
+    if (st === 'pixel') { g.fillStyle = col; g.fillRect(x-r,y-r,r*2,r*2); return; }
+    if (st === 'modern') { g.fillStyle = rgba(col,.24); g.beginPath(); g.arc(x,y,r*2,0,7); g.fill(); }
+    g.fillStyle = col; g.beginPath(); g.arc(x,y,r,0,7); g.fill();
+  }
+};
+
+let cells = [];
+let hoverCell = null;      // index widget yang disorot kursor, -2 = kotak kosong
+function drawScreen() {
+  const cv = $('#screen'); if (!cv) return;
+  const S = 2;
+  const tegak = ((((cfg.rotate|0)%360+360)%360)/90|0) % 2 === 1;
+  // panel fisik tetap 512x260; kalau diputar 90/270 isinya digambar di ruang 260x512
+  cv.width = (tegak ? 260 : 512) * S;
+  cv.height = (tegak ? 512 : 260) * S;
+  cv.style.aspectRatio = tegak ? '260/512' : '512/260';
+  const g = cv.getContext('2d');
+  g.setTransform(S,0,0,S,0,0);
+  const th = THEME();
+  const VW = tegak ? 260 : 512, VH = tegak ? 512 : 260;
+  const corner = cornerR();
+  g.save();
+  if (corner > 0 && cfg.cornerClip !== false) {
+    g.beginPath(); g.roundRect(0, 0, VW, VH, corner); g.clip();
+  }
+  SK.bg(g, VW, VH, th);
+  cells = [];
+  const p = cfg.pages[page];
+  if (!p) { text(g,'belum ada halaman',VW/2,VH/2,16,th.dim,'center'); return; }
+  const pad = Math.max(4, corner * 0.30);
+  let top = pad;
+  if (cfg.showBar !== false) top = drawBar(g, p, th, pad, VW);
+  drawGrid(g, p, th, pad, top, VW - pad*2, VH - pad - top);
+  g.restore();
+}
+const cornerR = () => cfg.cornerRadius ?? (screenInfo.cornerRadius || 0);
+function text(g, s, x, y, size, color, align='left', weight=400, spacing=0) {
+  g.font = styleFont(size, weight);
+  g.fillStyle = color; g.textAlign = align; g.textBaseline = 'alphabetic';
+  if ('letterSpacing' in g) g.letterSpacing = spacing + 'px';
+  g.fillText(s, x, y);
+  if ('letterSpacing' in g) g.letterSpacing = '0px';
+  return g.measureText(s).width;
+}
+function fitSize(g, s, maxW, start, min, weight=700) {
+  let size = start;
+  while (size > min) {
+    g.font = styleFont(size, weight);
+    if (g.measureText(s).width <= maxW) break;
+    size -= 1;
+  }
+  return size;
+}
+/** Padanan Dc.textFit: teks kecil menyusut kalau tidak muat di lebarnya. */
+function textFit(g, str, x, y, size, maxW, color, align='left', weight=400) {
+  let sz = size;
+  while (sz > 6 && metrics(g, str, sz, weight).w > maxW) sz -= 0.5;
+  return text(g, str, x, y, sz, color, align, weight);
+}
+function metrics(g, s, size, weight) {
+  g.font = styleFont(size, weight);
+  const m = g.measureText(s);
+  return {w: m.width,
+          asc: m.actualBoundingBoxAscent || size*0.72,
+          desc: m.actualBoundingBoxDescent || 0};
+}
+/** Pas lebar sekaligus tinggi — font pixel jauh lebih tinggi dari ukuran nominalnya. */
+function fitBox(g, s, maxW, maxH, start, min, weight=700) {
+  let size = start;
+  while (size > min) {
+    const m = metrics(g, s, size, weight);
+    if (m.w <= maxW && (m.asc + m.desc) <= maxH) break;
+    size -= 1;
+  }
+  return size;
+}
+function baselineFor(g, s, size, weight, cy) {
+  const m = metrics(g, s, size, weight);
+  return cy + (m.asc - m.desc) / 2;
+}
+function rrect(g,x,y,w,h,r,fill,stroke){ g.beginPath(); g.roundRect(x,y,w,h,r);
+  if(fill){g.fillStyle=fill;g.fill();} if(stroke){g.strokeStyle=stroke;g.lineWidth=1;g.stroke();} }
+function clockStr(f){ const d=new Date(), p=n=>String(n).padStart(2,'0');
+  return /ss/.test(f||'') ? `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+                          : `${p(d.getHours())}:${p(d.getMinutes())}`; }
+function drawBar(g, p, th, pad, VW) {
+  pad = pad ?? 4; VW = VW ?? 512;
+  text(g,(p.name||'halaman').toUpperCase(),pad,13,10,th.accent,'left',500,.9);
+  let right = VW - pad;
+  const b = getVal('batt.level');
+  if (typeof b === 'number') {
+    const col = getVal('batt.charging') === true ? th.good : b<15 ? th.bad : b<30 ? th.warn : th.dim;
+    right -= text(g, Math.round(b)+'%', right, 13, 10, col, 'right') + 6;
+  }
+  right -= text(g, clockStr(cfg.barClock), right, 13, 10, th.fg, 'right', 700) + 8;
+  const n = cfg.pages.length;
+  if (n > 1) { let x = right-(n-1)*6;
+    for (let i=0;i<n;i++){ SK.dot(g, x, 10, 1.6, i===page?th.accent:th.line); x+=6; } }
+  return pad + 13;
+}
+function drawGrid(g, p, th, ax, ay, aw, ah) {
+  const cols = Math.min(8, Math.max(1, p.cols||3)), rows = Math.min(8, Math.max(1, p.rows||2));
+  const gap = p.gap ?? 4;
+  const cw = (aw-gap*(cols-1))/cols, ch = (ah-gap*(rows-1))/rows;
+  const taken = Array.from({length:rows},()=>Array(cols).fill(false));
+  const free=(r,c,w,h)=>{ if(r+h>rows||c+w>cols) return false;
+    for(let rr=r;rr<r+h;rr++) for(let cc=c;cc<c+w;cc++) if(taken[rr][cc]) return false; return true; };
+  (p.widgets||[]).forEach((w,i)=>{
+    const ww = Math.min(cols,Math.max(1,w.w||1)), wh = Math.min(rows,Math.max(1,w.h||1));
+    let slot=null;
+    if (w.row>=0 && w.col>=0 && free(w.row,w.col,ww,wh)) slot=[w.row,w.col];
+    else outer: for(let r=0;r<rows;r++) for(let c=0;c<cols;c++) if(free(r,c,ww,wh)){slot=[r,c];break outer;}
+    if(!slot) return;
+    const [r,c]=slot;
+    for(let rr=r;rr<r+wh;rr++) for(let cc=c;cc<c+ww;cc++) taken[rr][cc]=true;
+    const x=ax+c*(cw+gap), y=ay+r*(ch+gap), bw=cw*ww+gap*(ww-1), bh=ch*wh+gap*(wh-1);
+    cells.push({i,x,y,w:bw,h:bh});
+    drawWidget(g,w,x,y,bw,bh,th,i===sel);
+    if (hoverCell === i && i !== sel) {
+      g.strokeStyle = rgba(th.accent,.55); g.lineWidth = 1;
+      g.beginPath(); g.roundRect(x+.5,y+.5,bw-1,bh-1,SK.radius()); g.stroke();
+    }
+  });
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++) if(!taken[r][c]){
+    const x=ax+c*(cw+gap), y=ay+r*(ch+gap);
+    const sorot = hoverCell === -2;
+    g.setLineDash([3,3]);
+    rrect(g,x+.5,y+.5,cw-1,ch-1,6,null, sorot ? rgba(th.accent,.6) : '#243141');
+    g.setLineDash([]);
+    text(g,'+',x+cw/2,y+ch/2+5,15, sorot ? th.accent : '#2e3d4d','center');
+    cells.push({i:-1,x,y,w:cw,h:ch});
+  }
+}
+/** Cermin isStale() di Widgets.kt — sumber yang lama tak terbarui ditandai. */
+function basiKah(id) {
+  const st = live[id]; if (!st || st.error) return false;
+  const umur = st.ageSec; if (umur === null || umur === undefined) return false;
+  const iv = ((cfg.sources||{})[id] || {}).intervalSec ?? 30;
+  return umur > Math.max(iv*3, 60) * (cfg.staleFactor ?? 1);
+}
+function drawWidget(g,w,x,y,bw,bh,th,selected){
+  if(!w.flat) SK.panel(g,x,y,bw,bh,th,selected);
+  const pad=6, ix=x+pad, iy=y+pad, iw=bw-pad*2, ih=bh-pad*2;
+  const srcId=(w.source||'').split('.')[0];
+  const err=(live[srcId]||{}).error;
+  const basi=!err && srcId && basiKah(srcId);
+  let top=iy;
+  const corner = timeframeLabel(w);
+  const cornerW = corner ? metrics(g,corner,10.5,400).w + 5 : 0;
+  if(w.title){ text(g,String(w.title).toUpperCase(),ix,iy+10,10.5,
+                    err?th.bad:(basi?th.warn:th.dim),'left',400,.7); top=iy+13; }
+  if(corner){ textFit(g,corner,ix+iw,iy+10,10.5,iw*0.45,th.dim,'right');
+              if(!w.title) top=iy+13; }
+  const by=top, bhh=iy+ih-top, t=w.type||'value';
+  ({value:wValue,gauge:wGauge,bar:wBar,spark:wSpark,chart:wChart,candle:wCandle,ntfy:wNtfy,
+    status:wStatus,list:wList,text:wText,clock:wClock}[t]
+    || (()=>{}))(g,w,ix,by,iw,bhh,th);
+  if(basi){ g.fillStyle = rgba(th.bg,.47); g.fillRect(ix, by, iw, bhh); }
+  if(err||basi){ g.beginPath(); g.arc(x+bw-5,y+5,2,0,7); g.fillStyle=err?th.bad:th.warn; g.fill(); }
+}
+function valueText(w){ const v=numOf(w);
+  if(v===null){ const raw=getVal(specOf(w)); return [raw===undefined?'—':String(raw), null]; }
+  return [applyFmt(v,w.format,w.decimals??0), v]; }
+function wValue(g,w,x,y,bw,bh,th){
+  const [txt,v]=valueText(w), col=colorFor(w,v), subH=w.sub?12.5:0, zh=bh-subH;
+  const uw = w.unit ? metrics(g,' '+w.unit,12,400).w : 0;
+  const size = fitBox(g, txt, bw-uw, zh*.70, zh*1.3, 9);
+  const tw = metrics(g,txt,size,700).w;
+  const cx = w.align==='left'?x : w.align==='right'?x+bw-tw-uw : x+(bw-tw-uw)/2;
+  const base = baselineFor(g, txt, size, 700, y+zh/2);
+  text(g,txt,cx,base,size,col,'left',700);
+  if(w.unit) text(g,' '+w.unit,cx+tw,Math.min(base,y+zh-1),12,th.dim);
+  if(w.sub) textFit(g,template(w.sub),x+bw/2,y+bh-1,10,bw,th.dim,'center');
+}
+function wGauge(g,w,x,y,bw,bh,th){
+  const v=numOf(w), min=w.min??0, max=w.max??100;
+  const frac = v===null||max<=min ? 0 : Math.max(0,Math.min(1,(v-min)/(max-min)));
+  const col=colorFor(w,v), stroke=6, unitH = w.unit ? 12 : 0;
+  // sama persis dengan Widgets.kt: busur 270° selebar 2r tapi cuma setinggi 1.707r
+  const radius = Math.min(bw/2, (bh-unitH)/1.707) - stroke/2;
+  if (radius <= 1) return;
+  const cx=x+bw/2, cy=y+stroke/2+radius;
+  const A=135*Math.PI/180, SW=270*Math.PI/180;
+  SK.gauge(g, cx, cy, radius, frac, col, stroke, th);
+  const txt = v===null?'—':applyFmt(v,w.format,w.decimals??0);
+  const size = fitBox(g, txt, radius*1.5, radius*.70, radius*1.3, 9);
+  text(g,txt,cx,baselineFor(g,txt,size,700,cy),size,col,'center',700);
+  if(w.unit) textFit(g,w.unit,cx,y+bh-1,10,bw,th.dim,'center');
+}
+function wBar(g,w,x,y,bw,bh,th){
+  const v=numOf(w), min=w.min??0, max=w.max??100;
+  const frac = v===null||max<=min?0:Math.max(0,Math.min(1,(v-min)/(max-min)));
+  const col=colorFor(w,v);
+  const txt=(v===null?'—':applyFmt(v,w.format,w.decimals??0))+(w.unit||'');
+  const subTxt = w.sub ? template(w.sub) : '';
+  const subW = subTxt ? Math.min(metrics(g,subTxt,10,400).w, bw*0.5) + 6 : 0;
+  const size=fitBox(g,txt,bw-subW,bh*.5,bh*.6,9);
+  text(g,txt,x,y+size,size,col,'left',700);
+  if(subTxt) textFit(g,subTxt,x+bw,y+size,10,bw*0.5,th.dim,'right');
+  SK.bar(g, x, y+bh-7, bw, 7, frac, col, th);
+}
+function fakeHist(w){ const v=numOf(w)??50, out=[];
+  for(let i=0;i<24;i++) out.push(v*(0.55+0.45*Math.abs(Math.sin(i*0.7+(v||1)))));
+  out.push(v); return out; }
+function wSpark(g,w,x,y,bw,bh,th){
+  const v=numOf(w), col=colorFor(w,v);
+  const txt=(v===null?'—':applyFmt(v,w.format,w.decimals??0))+(w.unit||'');
+  const size=fitBox(g,txt,bw*.6,bh*.42,bh*.5,9);
+  text(g,txt,x,y+size,size,col,'left',700);
+  const hist=fakeHist(w), hi=Math.max(...hist);
+  textFit(g,'↑'+compact(hi),x+bw,y+9,9,bw*0.38,th.dim,'right');
+  const ry=y+size+2;
+  SK.spark(g, x, ry, bw, y+bh-ry, hist, col, true, th);
+}
+function chartSeries(w) {
+  const arr = getVal(specOf(w));
+  if (!Array.isArray(arr)) return [];
+  const idx = w.index ?? 4, field = w.field || 'close';
+  const out = [];
+  for (const e of arr) {
+    const raw = Array.isArray(e) ? e[idx]
+      : (e && typeof e === 'object' ? (e[field] ?? e[field[0].toUpperCase()+field.slice(1)]) : e);
+    const n = (raw === null || raw === undefined || raw === '') ? NaN : Number(raw);
+    if (Number.isFinite(n)) out.push(n);
+  }
+  if (w.reverse) out.reverse();
+  const max = Math.min(400, Math.max(2, w.maxPoints ?? 60));
+  return out.length > max ? out.slice(-max) : out;
+}
+function wChart(g,w,x,y,bw,bh,th){
+  const data = chartSeries(w);
+  if (data.length < 2) { text(g,'menunggu data…',x,y+11,10,th.dim); return; }
+  const last = data[data.length-1], first = data[0];
+  const chg = first ? (last-first)/first*100 : 0, up = chg >= 0;
+  const col = (w.color || w.colorRules) ? colorFor(w,last) : (up ? th.good : th.bad);
+  const txt = applyFmt(last, w.format || 'compact', w.decimals ?? 0) + (w.unit||'');
+  const chgTxt = (up?'▲':'▼') + fmtNum(Math.abs(chg),1) + '%';
+  const chgW = metrics(g,chgTxt,10,400).w + 4;
+  const size = fitBox(g, txt, bw-chgW, Math.min(bh*.34,24), Math.min(bh*.34,24)*1.3, 9);
+  text(g,txt,x,y+size,size,th.fg,'left',700);
+  if (w.showChange !== false) textFit(g,chgTxt,x+bw,y+size,10,chgW,col,'right');
+  SK.spark(g, x, y+size+3, bw, y+bh-(y+size+3), data, col, true, th);
+}
+function timestamps(w) {
+  if (w.timePath) { const a = getVal(w.timePath); return Array.isArray(a) ? a.filter(Number.isFinite) : []; }
+  const v = getVal(specOf(w));
+  if (!Array.isArray(v)) return [];
+  const ti = w.timeIndex ?? 0;
+  const out = v.map(e => Array.isArray(e) ? Number(e[ti])
+    : (e && typeof e === 'object' ? Number(e.time ?? e.Time ?? e.t ?? e.T) : NaN))
+    .filter(Number.isFinite);
+  if (w.reverse) out.reverse();
+  return out;
+}
+/** Cermin dari timeframeLabel di Widgets.kt. */
+function timeframeLabel(w) {
+  const t = w.type;
+  if (t !== 'chart' && t !== 'candle') return null;
+  const count = t === 'candle' ? candleData(w).length : chartSeries(w).length;
+  if (count < 2) return null;
+  if (w.timeframe) return w.timeframe + ' × ' + count;
+  const ts = timestamps(w);
+  if (ts.length < 2) return null;
+  let ms = ts[1] - ts[0];
+  if (!(ms > 0)) return null;
+  if (ts[0] < 1e11) ms *= 1000;
+  const unit = ms < 3.6e6 ? Math.round(ms/6e4) + 'm'
+             : ms < 8.64e7 ? Math.round(ms/3.6e6) + 'j'
+             : Math.round(ms/8.64e7) + 'h';
+  return unit + ' × ' + count;
+}
+function candleData(w) {
+  const v = getVal(specOf(w));
+  const cols = w.ohlc || [1,2,3,4];
+  const out = [];
+  // Yahoo menyisipkan null saat pasar tutup; +null = 0 di JS, jadi harus disaring lebih dulu
+  const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);
+  const fld = (e,k) => e[k] ?? e[k[0].toUpperCase()+k.slice(1)] ?? e[k[0]] ?? e[k[0].toUpperCase()];
+  const push = (o,h,l,c) => {
+    const a = [num(o), num(h), num(l), num(c)];
+    if (a.every(Number.isFinite)) out.push({o:a[0], h:a[1], l:a[2], c:a[3]});
+  };
+  if (Array.isArray(v)) {
+    for (const e of v) {
+      if (Array.isArray(e)) push(e[cols[0]], e[cols[1]], e[cols[2]], e[cols[3]]);
+      else if (e && typeof e === 'object') push(fld(e,'open'), fld(e,'high'), fld(e,'low'), fld(e,'close'));
+    }
+  } else if (v && typeof v === 'object' && Array.isArray(v.close)) {
+    const n = Math.min(v.open.length, v.high.length, v.low.length, v.close.length);
+    for (let i=0;i<n;i++) push(v.open[i], v.high[i], v.low[i], v.close[i]);
+  }
+  if (w.reverse) out.reverse();
+  const max = Math.min(200, Math.max(2, w.maxPoints ?? 40));
+  return out.length > max ? out.slice(-max) : out;
+}
+function wCandle(g,w,x,y,bw,bh,th){
+  const cs = candleData(w);
+  if (cs.length < 2) { text(g,'menunggu data…',x,y+11,10,th.dim); return; }
+  const last = cs[cs.length-1].c, first = cs[0].o;
+  const chg = first ? (last-first)/first*100 : 0, up = chg >= 0;
+  const txt = applyFmt(last, w.format || 'compact', w.decimals ?? 0) + (w.unit||'');
+  const chgTxt = (up?'▲':'▼') + fmtNum(Math.abs(chg),1) + '%';
+  const chgW = metrics(g,chgTxt,10,400).w + 4;
+  const size = fitBox(g, txt, bw-chgW, Math.min(bh*.26,22), Math.min(bh*.26,22)*1.3, 9);
+  text(g,txt,x,y+size,size,th.fg,'left',700);
+  if (w.showChange !== false) textFit(g,chgTxt,x+bw,y+size,10,chgW,up?th.good:th.bad,'right');
+
+  const ay = y+size+2, ah = y+bh-ay;
+  if (ah < 6) return;
+  let lo=Infinity, hi=-Infinity;
+  for (const c of cs) { lo=Math.min(lo,c.l); hi=Math.max(hi,c.h); }
+  const span=(hi-lo)||1, cw=bw/cs.length, bodyW=Math.max(1,cw*0.62);
+  const py = v => ay + ah - (v-lo)/span*ah;
+  cs.forEach((c,i)=>{
+    const cx = x + cw*i + cw/2, col = c.c >= c.o ? th.good : th.bad;
+    g.strokeStyle = col; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(cx, py(c.h)); g.lineTo(cx, py(c.l)); g.stroke();
+    const top = Math.min(py(c.o), py(c.c)), bot = Math.max(py(c.o), py(c.c));
+    g.fillStyle = col;
+    g.fillRect(cx-bodyW/2, top, bodyW, Math.max(1, bot-top));
+  });
+}
+function wNtfy(g,w,x,y,bw,bh,th){
+  const m = getVal('ntfy.last');
+  if (!m) {
+    textFit(g,'belum ada pesan',x,y+12,11,bw,th.dim);
+    textFit(g,String(getVal('ntfy.status')||'mati'),x,y+bh-1,9,bw,th.dim);
+    return;
+  }
+  const accent = m.priority >= 5 ? th.bad : m.priority === 4 ? th.warn : th.accent;
+  let yy = y+11;
+  if (m.title) { textFit(g,m.title,x,yy,12,bw,accent,'left',700); yy += 12; }
+  let shown = 0;
+  for (const line of String(m.message||'').split('\n')) {
+    if (yy > y+bh-10) break;
+    textFit(g,line,x,yy,10,bw,th.fg);
+    yy += 12; shown++;
+    if (shown >= (w.lines ?? 3)) break;
+  }
+  textFit(g, duration(m.ageSec||0)+' lalu', x+bw, y+bh-1, 9, bw*0.5, th.dim, 'right');
+}
+function wStatus(g,w,x,y,bw,bh,th){
+  const data=getVal(specOf(w)); let items=[];
+  const nk=w.nameKey||'name', vk=w.valueKey||'value';
+  if(Array.isArray(data)) items=data.map((e,i)=> (e&&typeof e==='object') ?
+      [String(e[nk] ?? e.name ?? ('#'+i)), Number(e[vk])] : ['#'+i, Number(e)]);
+  else if(data && typeof data==='object') items=Object.entries(data).map(([k,v])=>[k,Number(v)]);
+  if(!items.length){ text(g,'belum ada data',x,y+12,11,th.dim); return; }
+  const up=w.upWhen??1, okCount=items.filter(e=>e[1]===up).length;
+  text(g,`${okCount}/${items.length}`,x+bw,y+10,10,okCount===items.length?th.good:th.warn,'right');
+  const rowH=13, fitRows=Math.max(1,Math.floor(bh/rowH));
+  const cols=Math.max(1,Math.min(4,w.cols||(items.length>fitRows?2:1)));
+  const maxRows=Math.min(fitRows,Math.ceil(items.length/cols)), colW=bw/cols;
+  items.slice(0,maxRows*cols).forEach((e,n)=>{
+    const c=Math.floor(n/maxRows), r=n%maxRows, px=x+c*colW, py=y+rowH*(r+1)-2, ok=e[1]===up;
+    SK.dot(g, px+3, py-3, 2.5, ok?th.good:th.bad);
+    textFit(g, e[0], px+9, py, 10.5, colW-11, ok?th.fg:th.bad);
+  });
+}
+function wList(g,w,x,y,bw,bh,th){
+  const items=w.items||[], n=Math.max(1,items.length);
+  const rowH=Math.min(15,bh/n), size=Math.min(11.5,rowH*.85);
+  items.forEach((it,i)=>{
+    const py=y+rowH*(i+1)-rowH*.2;
+    textFit(g,it.label||'',x,py,size,bw*0.42,th.dim);
+    const raw=getVal(it.value), num=typeof raw==='number'?raw:parseFloat(raw);
+    const txt = isNaN(num) ? (raw===undefined?'—':String(raw))
+      : applyFmt(num*(it.scale??1), it.format, it.decimals??0)+(it.unit||'');
+    textFit(g,txt,x+bw,py,size,bw*0.56,colorFor(it,isNaN(num)?null:num),'right',700);
+  });
+}
+function wText(g,w,x,y,bw,bh,th){
+  const lines=template(w.text||'').split('\n'), rowH=bh/Math.max(1,lines.length);
+  const align = w.align==='center'?'center':w.align==='right'?'right':'left';
+  const px = align==='center'?x+bw/2:align==='right'?x+bw:x;
+  lines.forEach((l,i)=>{
+    const size=fitSize(g,l,bw,Math.min(w.size||14,rowH*.9),8);
+    text(g,l,px,y+rowH*(i+1)-rowH*.25,size,colorFor(w,null),align,700);
+  });
+}
+function wClock(g,w,x,y,bw,bh,th){
+  const t=clockStr(w.format), subH=12.5;
+  const size=fitBox(g, t, bw, (bh-subH)*.72, (bh-subH)*1.3, 10);
+  text(g,t,x+bw/2,baselineFor(g,t,size,700,y+(bh-subH)/2),size,colorFor(w,null),'center',700);
+  const d=new Date();
+  const sub=(w.sub&&w.sub.includes('{'))?template(w.sub)
+    : d.toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short'});
+  textFit(g,sub,x+bw/2,y+bh-1,10,bw,th.dim,'center');
+}
+
+// ------------------------------------------------------------ interaksi ----
+function screenXY(ev){
+  const cv=$('#screen'), b=cv.getBoundingClientRect();
+  const tegak = ((((cfg.rotate|0)%360+360)%360)/90|0) % 2 === 1;
+  return [ (ev.clientX-b.left)/b.width*(tegak?260:512),
+           (ev.clientY-b.top)/b.height*(tegak?512:260) ];
+}
+function hit(x,y){ return cells.find(c=> x>=c.x&&x<=c.x+c.w&&y>=c.y&&y<=c.y+c.h); }
+let dragFrom=null;
+function onDown(ev){ const [x,y]=screenXY(ev); const c=hit(x,y); dragFrom = c&&c.i>=0 ? c.i : null; }
+function onUp(ev){
+  ev.preventDefault();
+  const [x,y]=screenXY(ev); const c=hit(x,y);
+  if(!c){ dragFrom=null; return; }
+  if(dragFrom!==null && c.i>=0 && c.i!==dragFrom){
+    snapshot();
+    const ws=cfg.pages[page].widgets;
+    const [moved]=ws.splice(dragFrom,1);
+    ws.splice(c.i,0,moved);
+    delete moved.row; delete moved.col;
+    sel=c.i; dragFrom=null; changed(); return;
+  }
+  dragFrom=null;
+  if(c.i>=0){
+    sel=c.i; render();
+    // di layar sempit panel pengaturan ada di bawah preview — antar ke sana
+    if (window.innerWidth <= 1000) {
+      const panel = [...document.querySelectorAll('#app .card')].pop();
+      panel && panel.scrollIntoView({behavior:'smooth', block:'start'});
+    }
+  } else addWidgetDialog();
+}
+
+// -------------------------------------------------------------- render ----
+function render() {
+  const app = $('#app');
+  app.innerHTML = '';
+  if (!cfg) { app.append(el('div',{class:'card'},'memuat…')); return; }
+  document.querySelectorAll('#nav button').forEach(b => {
+    const aktif = b.dataset.tab === tab;
+    b.classList.toggle('on', aktif);
+    if (aktif) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+  });
+  $('#ptitle').textContent = TITLES[tab];
+  try { localStorage.setItem('flipdash.ui', JSON.stringify({tab, page})); } catch (e) {}
+  renderSidebar();
+  updateSehat();
+  if (tab === 'layar') app.append(el('div',{class:'split'}, stagePane(), inspectorPane()));
+  else if (tab === 'katalog') app.append(catalogPane());
+  else if (tab === 'data') app.append(sourcesPane());
+  else if (tab === 'chart') app.append(chartPane());
+  else if (tab === 'notif') app.append(ntfyPane());
+  else if (tab === 'umum') app.append(settingsPane());
+  else app.append(rawPane());
+  if (tab === 'layar') drawScreen();
+}
+
+/** Lencana kesehatan: kalau ada sumber gagal, tunjukkan di topbar dan antar ke tab Sumber data. */
+function updateSehat() {
+  const b = $('#sehat'); if (!b) return;
+  const gagal = Object.entries(live).filter(([k,v]) => v.error && !(cfg.sources[k]||{}).disabled);
+  if (!gagal.length) { b.hidden = true; return; }
+  b.hidden = false;
+  b.innerHTML = '';
+  b.append(el('span',{}, '⚠ ' + gagal.length + ' sumber gagal'));
+  b.title = gagal.map(([k,v]) => k + ': ' + v.error).join('\n');
+  b.onclick = () => { tab = 'data'; render(); };
+}
+
+function renderSidebar() {
+  const box = $('#sidepages'); box.innerHTML = '';
+  if (tab === 'layar') {
+    box.append(el('div',{class:'sidehead'},'Halaman'));
+    const list = el('div',{class:'pagelist'});
+    cfg.pages.forEach((p,i)=>{
+      const jml = (p.widgets||[]).length;
+      list.append(el('button',{class:i===page?'on':'',
+        title: jml ? '' : 'halaman kosong — dilewati saat berpindah otomatis',
+        onclick:()=>{page=i;sel=-1;render();}},
+        el('span',{},p.name||('halaman '+(i+1))),
+        el('span',{class:'pill'+(jml?'':' warn')}, jml ? String(jml) : 'kosong')));
+    });
+    list.append(el('button',{onclick:addPage},'+ halaman baru'));
+    box.append(list);
+  }
+  const ids = Object.keys(cfg.sources||{});
+  const err = ids.filter(i => (live[i]||{}).error).length;
+  const off = ids.filter(i => cfg.sources[i].disabled).length;
+  $('#sidestat').innerHTML =
+    `<b style="color:var(--fg)">${ids.length}</b> sumber data<br>` +
+    `<span style="color:var(--good)">${ids.length-err-off} jalan</span> · ` +
+    `<span style="color:${err?'var(--bad)':'var(--dim)'}">${err} error</span> · ${off} mati`;
+}
+
+function stagePane() {
+  const p0 = cfg.pages[page] || {};
+  const cv = el('canvas',{id:'screen', role:'img',
+    'aria-label':'Pratinjau cover screen, halaman ' + (p0.name||'') + ', '
+      + ((p0.widgets||[]).length) + ' widget'});
+  cv.addEventListener('pointerdown', onDown);
+  cv.addEventListener('pointerup', onUp);
+  // sorot kotak yang sedang di bawah kursor supaya jelas apa yang akan diklik
+  cv.addEventListener('pointermove', ev => {
+    const [x,y] = screenXY(ev); const c = hit(x,y);
+    const baru = c ? (c.i >= 0 ? c.i : -2) : null;
+    cv.style.cursor = c ? 'pointer' : 'default';
+    if (baru !== hoverCell) { hoverCell = baru; drawScreen(); }
+  });
+  cv.addEventListener('pointerleave', () => { if (hoverCell !== null) { hoverCell = null; drawScreen(); } });
+  const chips = el('div',{class:'pagechips'});
+  cfg.pages.forEach((p,i)=> chips.append(el('button',{class:'chip'+(i===page?' on':''),
+    onclick:()=>{ page=i; sel=-1; render(); }}, p.name || ('halaman '+(i+1)))));
+  chips.append(el('button',{class:'chip',onclick:addPage},'+ halaman'));
+  return el('div',{class:'card'},
+    el('h2',{},'Tampilan cover screen'),
+    el('div',{class:'sub'},'Ukuran asli 512×260 — persis seperti yang muncul di HP.'),
+    chips, cv,
+    el('div',{class:'hint'},'Klik kotak untuk mengatur · kotak putus-putus untuk menambah · seret untuk tukar posisi'),
+    textSizeRow(),
+    el('div',{class:'row',style:'margin-top:11px'},
+      el('button',{onclick:addWidgetDialog},'+ Tambah widget'),
+      el('button',{class:'ghost',onclick:pageSettings},'Atur halaman'),
+      el('button',{class:'ghost danger',onclick:delPage},'Hapus halaman')));
+}
+
+/** Kontrol ukuran teks ditaruh di sini juga — di tab Umum terlalu jauh dari preview. */
+function textSizeRow() {
+  const cur = () => Math.round((cfg.textScale ?? 1.15) * 100);
+  const label = el('b', {style:'min-width:44px;text-align:center'}, cur() + '%');
+  const bump = d => {
+    snapshot();
+    cfg.textScale = Math.min(2, Math.max(0.7, (cfg.textScale ?? 1.15) + d));
+    changed();
+  };
+  return el('div', {class:'row', style:'margin-top:10px;gap:8px'},
+    el('span', {style:'font-size:12.5px;color:var(--dim)'}, 'Ukuran teks kecil'),
+    el('button', {class:'sm','aria-label':'Perkecil teks', onclick:()=>bump(-0.05)}, '−'),
+    label,
+    el('button', {class:'sm','aria-label':'Perbesar teks', onclick:()=>bump(0.05)}, '+'),
+    el('input', {type:'range', min:'70', max:'200', step:'5', value: cur(), style:'flex:1;min-width:120px',
+      oninput: e => { cfg.textScale = +e.target.value/100; label.textContent = e.target.value + '%'; changed(); }}));
+}
+
+function inspectorPane() {
+  const p = cfg.pages[page];
+  const w = p && p.widgets ? p.widgets[sel] : null;
+  if (!w) return el('div',{class:'card'}, el('h2',{},'Pengaturan widget'),
+    el('div',{class:'empty'},'Klik salah satu kotak di preview untuk mengaturnya, atau klik kotak putus-putus untuk menambah yang baru.'));
+
+  const box = el('div',{class:'card'}, el('h2',{},'Widget: '+(TYPES[w.type||'value']||['?'])[0]));
+  const set = (k,v) => { snapshot(); if(v===''||v===null||v===undefined) delete w[k]; else w[k]=v; touched(); };
+
+  const chips = el('div',{class:'chips'});
+  Object.entries(TYPES).forEach(([k,v]) => chips.append(el('button',{
+    class:'chip'+((w.type||'value')===k?' on':''),
+    onclick:()=>{ snapshot(); w.type=k; changed(); }}, v[0])));
+  box.append(el('div',{class:'f'}, el('label',{},'Jenis tampilan'), chips));
+  box.append(el('div',{class:'grup'},'Data'));
+  box.append(fText('Judul', w.title||'', v=>set('title',v), 'boleh dikosongkan'));
+
+  const needsData = ['value','gauge','bar','spark','status','chart','candle'].includes(w.type||'value');
+  if (needsData) {
+    box.append(fPath('Data yang ditampilkan', specOf(w), spec=>{ snapshot(); setSpec(w,spec); changed(); }));
+    const now = getVal(specOf(w));
+    box.append(el('div',{class:'sub'},'nilai sekarang: '+(now===undefined?'(belum ada)':fmtVal(now))));
+  }
+  const t = w.type||'value';
+  if (['value','gauge','bar','spark'].includes(t)) {
+    box.append(el('div',{class:'grid3'},
+      fText('Satuan', w.unit||'', v=>set('unit',v),'%, °C, mA'),
+      fNum('Desimal', w.decimals??0, v=>set('decimals',v)),
+      fSelect('Format', w.format||'', v=>set('format',v),
+        [['','biasa'],['compact','ringkas (64.9K)'],['bytes','ukuran data'],['duration','durasi'],['int','bulat']])));
+  }
+  if (['gauge','bar'].includes(t)) box.append(el('div',{class:'grid2'},
+    fNum('Nilai minimum', w.min??0, v=>set('min',v)),
+    fNum('Nilai maksimum', w.max??100, v=>set('max',v))));
+  if (['value','bar'].includes(t))
+    box.append(fText('Baris kecil di bawah', w.sub||'', v=>set('sub',v),'contoh: ram {mem.usedPct:0}%'));
+  if (t === 'clock') box.append(el('div',{class:'grid2'},
+    fSelect('Tampilan jam', w.format||'HH:mm', v=>set('format',v), [['HH:mm','21:45'],['HH:mm:ss','21:45:30']]),
+    fText('Baris bawah', w.sub||'', v=>set('sub',v),'EEE, d MMM')));
+  if (t === 'text') {
+    box.append(fArea('Isi teks', w.text||'', v=>set('text',v),'boleh sisipkan data: suhu {therm.tempC:1}°C'));
+    box.append(el('div',{class:'grid2'},
+      fNum('Ukuran huruf', w.size??14, v=>set('size',v)),
+      fSelect('Perataan', w.align||'left', v=>set('align',v),
+        [['left','kiri'],['center','tengah'],['right','kanan']])));
+  }
+  if (t === 'chart' || t === 'candle') {
+    box.append(el('div',{class:'f'},
+      el('label',{},'Token / pasar'),
+      el('button',{style:'width:100%',onclick:()=>gantiTokenDialog(w)},
+        'Ganti token… (cari & pilih dari bursa)')));
+    box.append(el('div',{class:'grid2'},
+      fText('Timeframe (kosong = otomatis dari data)', w.timeframe||'', v=>set('timeframe',v), 'mis. 1j'),
+      fText('Path waktu (kalau terpisah)', w.timePath||'', v=>set('timePath',v),
+        'mis. ihsg.chart.result.0.timestamp')));
+  }
+  if (t === 'candle') {
+    box.append(el('div',{class:'grid2'},
+      fText('Kolom OHLC (klines)', (w.ohlc||[1,2,3,4]).join(','),
+        v=>{ const a=v.split(',').map(n=>parseInt(n.trim())).filter(n=>!isNaN(n));
+             set('ohlc', a.length===4 ? a : undefined); }, '1,2,3,4'),
+      fNum('Jumlah lilin', w.maxPoints ?? 40, v=>set('maxPoints',v))));
+    box.append(fSelect('Urutan data', w.reverse ? '1':'0', v=>set('reverse', v==='1' ? true : undefined),
+      [['0','lama → baru (Binance, Yahoo)'],['1','baru → lama, dibalik (Bybit, OKX)']]));
+    box.append(el('div',{class:'sub'},
+      'Binance klines: 1,2,3,4 (buka/tinggi/rendah/tutup). Yahoo: arahkan path ke quote.0 yang berisi empat array.'));
+  }
+  if (t === 'chart') {
+    box.append(el('div',{class:'grid3'},
+      fNum('Ambil kolom ke- (klines)', w.index ?? 4, v=>set('index',v)),
+      fText('Nama field (kalau objek)', w.field||'', v=>set('field',v), 'close'),
+      fNum('Jumlah titik', w.maxPoints ?? 60, v=>set('maxPoints',v))));
+    box.append(el('div',{class:'sub'},
+      'Binance klines: kolom 4 = harga penutupan. Yahoo: kosongkan kolom, pakai path ke array close.'));
+  }
+  if (t === 'status') box.append(el('div',{class:'grid3'},
+    fText('Kunci nama', w.nameKey||'', v=>set('nameKey',v),'monitor_name'),
+    fText('Kunci nilai', w.valueKey||'', v=>set('valueKey',v),'value'),
+    fNum('Nilai "hidup"', w.upWhen??1, v=>set('upWhen',v))));
+  if (t === 'list') box.append(listEditor(w));
+
+  box.append(el('div',{class:'grup'},'Tampilan'));
+  box.append(fSelect('Warna dasar', w.color||'fg', v=>set('color',v), COLORS.map(c=>[c,COLOR_NAMA[c]])));
+  if (needsData && t !== 'status') box.append(rulesEditor(w));
+
+  const p2 = cfg.pages[page];
+  box.append(el('div',{class:'grup'},'Ukuran & posisi'));
+  box.append(el('div',{class:'grid2'},
+    fSelect('Lebar', String(w.w||1), v=>set('w',+v),
+      Array.from({length:p2.cols||3},(_,i)=>[String(i+1),(i+1)+' kotak'])),
+    fSelect('Tinggi', String(w.h||1), v=>set('h',+v),
+      Array.from({length:p2.rows||2},(_,i)=>[String(i+1),(i+1)+' kotak']))));
+  box.append(el('div',{class:'row'},
+    el('button',{class:'ghost',onclick:()=>{ snapshot();
+      cfg.pages[page].widgets.splice(sel+1,0,JSON.parse(JSON.stringify(w))); sel++; changed(); }},'Duplikat'),
+    el('button',{class:'ghost danger',onclick:()=>{
+      const nama = w.title || w.type;
+      snapshot(); cfg.pages[page].widgets.splice(sel,1); sel=-1; changed();
+      toast('widget "'+nama+'" dihapus', true);
+    }},'Hapus widget')));
+  return box;
+}
+
+/**
+ * Ganti token pada widget chart/candle yang sudah ada. URL sumbernya ikut diperbarui; kalau
+ * sumber itu dipakai widget lain, dibuatkan sumber baru supaya widget lain tidak ikut berubah.
+ */
+function gantiTokenDialog(w) {
+  const kunciBursa = ['path','ohlc','reverse','timeIndex','timePath','field','index'];
+  const kartu = tokenPickerCard({
+    polos: true,
+    label: 'Terapkan ke widget ini',
+    onApply: ({def, w: baru, simbol}) => {
+      snapshot();
+      const idLama = w.source;
+      const dipakaiLain = cfg.pages.some(pg => pg.widgets.some(x => x !== w && x.source === idLama));
+      const idBaru = simbol.toLowerCase().replace(/[^a-z0-9]/g,'');
+      let id;
+      if (!idLama || dipakaiLain) {
+        id = uniqueName(idBaru);
+        cfg.sources[id] = def;
+      } else if (idLama === idBaru || cfg.sources[idBaru]) {
+        // nama tujuan sudah dipakai sumber lain: cukup perbarui yang lama
+        id = idLama;
+        cfg.sources[id] = Object.assign({}, cfg.sources[id], def);
+      } else {
+        // sumber ini hanya milik widget ini, jadi sekalian ganti namanya biar tidak menyesatkan
+        id = idBaru;
+        cfg.sources[id] = Object.assign({}, cfg.sources[idLama], def);
+        delete cfg.sources[idLama];
+      }
+      kunciBursa.forEach(k => delete w[k]);
+      kunciBursa.forEach(k => { if (baru[k] !== undefined) w[k] = baru[k]; });
+      w.type = baru.type;
+      w.maxPoints = baru.maxPoints;
+      w.title = simbol.toLowerCase();
+      w.source = id;
+      w.path = baru.path || '';
+      if (w.timePath) w.timePath = String(w.timePath).replace('$ID', id);
+      delete w.value;
+      $('#dlg').close();
+      changed();
+      toast('widget diganti ke ' + simbol);
+    }
+  });
+  dialog('Ganti token widget ini', [kartu], []);
+}
+
+function listEditor(w) {
+  w.items = w.items || [];
+  const box = el('div',{class:'f'}, el('label',{},'Baris yang ditampilkan'));
+  w.items.forEach((it,i)=> box.append(el('div',{class:'row',style:'gap:6px;margin-bottom:6px;flex-wrap:nowrap'},
+    el('input',{value:it.label||'',placeholder:'label',style:'flex:0 0 88px',
+      oninput:e=>{ it.label=e.target.value; touched(); }}),
+    pathSelect(it.value||'', v=>{ snapshot(); it.value=v; changed(); }),
+    el('input',{value:it.unit||'',placeholder:'satuan',style:'flex:0 0 66px',
+      oninput:e=>{ it.unit=e.target.value; touched(); }}),
+    el('button',{class:'ghost danger','aria-label':'Hapus baris '+(i+1),onclick:()=>{ snapshot(); w.items.splice(i,1); changed(); }},'×'))));
+  box.append(el('button',{class:'ghost sm',onclick:()=>{ snapshot();
+    w.items.push({label:'baru',value:'',decimals:0}); changed(); }},'+ baris'));
+  return box;
+}
+function rulesEditor(w) {
+  // sengaja tidak menulis array kosong ke widget — biar config tetap bersih
+  const rules = w.colorRules || [];
+  const box = el('div',{class:'f'}, el('label',{},'Ganti warna otomatis'));
+  rules.forEach((r,i)=>{
+    const op = r.lt !== undefined ? 'lt' : 'gt';
+    box.append(el('div',{class:'row',style:'gap:6px;margin-bottom:6px;flex-wrap:nowrap'},
+      selectEl(op, v=>{ snapshot(); const val=r[op]; delete r.gt; delete r.lt; r[v]=val??0; changed(); },
+        [['gt','kalau lebih dari'],['lt','kalau kurang dari']]),
+      el('input',{type:'number',value:r[op]??0,style:'flex:0 0 84px',
+        oninput:e=>{ r[op]=parseFloat(e.target.value); touched(); }}),
+      selectEl(r.color||'bad', v=>{ snapshot(); r.color=v; changed(); }, COLORS.map(c=>[c,COLOR_NAMA[c]])),
+      el('button',{class:'ghost danger','aria-label':'Hapus aturan warna '+(i+1),onclick:()=>{ snapshot();
+        rules.splice(i,1); if(!rules.length) delete w.colorRules; changed(); }},'×')));
+  });
+  box.append(el('button',{class:'ghost sm',onclick:()=>{ snapshot();
+    w.colorRules = rules; rules.push({gt:80,color:'bad'}); changed(); }},'+ aturan warna'));
+  return box;
+}
+
+// ---------------------------------------------------------- form helper ----
+function fText(label,val,on,ph){ return el('div',{class:'f'},el('label',{},label),
+  el('input',{value:val,placeholder:ph||'',oninput:e=>on(e.target.value)})); }
+function fArea(label,val,on,ph){ return el('div',{class:'f'},el('label',{},label),
+  el('textarea',{rows:3,placeholder:ph||'',oninput:e=>on(e.target.value)},val)); }
+function fNum(label,val,on){ return el('div',{class:'f'},el('label',{},label),
+  el('input',{type:'number',value:val,oninput:e=>on(parseFloat(e.target.value))})); }
+function selectEl(val,on,opts){
+  const s = el('select',{onchange:e=>on(e.target.value)});
+  opts.forEach(([v,t])=>s.append(el('option',{value:v,...(String(v)===String(val)?{selected:''}:{})},t)));
+  return s;
+}
+function fSelect(label,val,on,opts){ return el('div',{class:'f'},el('label',{},label),selectEl(val,on,opts)); }
+/**
+ * Daftar path bisa ratusan baris (sumber therm saja puluhan zona), jadi <select> datar tidak
+ * terpakai. Ini tombol yang membuka pemilih dengan pencarian dan pengelompokan per sumber.
+ */
+function pathSelect(val, on) {
+  const now = val ? getVal(val) : undefined;
+  return el('button', {class:'pickbtn', style:'flex:1', onclick: () => pickPathDialog(val, on)},
+    el('span', {style:'color:var(--fg)'}, val || '— pilih data —'),
+    el('span', {class:'cue'}, val ? (now === undefined ? 'belum ada nilai' : String(fmtVal(now))) : '▾'));
+}
+
+function pickPathDialog(current, on) {
+  const expanded = new Set();
+  const list = el('div', {class:'plist'});
+  const search = el('input', {placeholder:'ketik untuk mencari… (mis. cpu, suhu, batt, rx)',
+    oninput: () => draw(search.value.trim().toLowerCase())});
+
+  // kelompokkan per sumber, urut sesuai urutan di config
+  const groups = () => {
+    const byId = new Map();
+    for (const [p, v] of allPaths()) {
+      const id = p.split('.')[0];
+      if (!byId.has(id)) byId.set(id, []);
+      byId.get(id).push([p, v]);
+    }
+    const order = Object.keys(cfg.sources || {});
+    return [...byId.entries()].sort((a, b) => {
+      const ia = order.indexOf(a[0]), ib = order.indexOf(b[0]);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+  };
+
+  const pick = p => { $('#dlg').close(); on(p); };
+
+  function draw(filter) {
+    list.innerHTML = '';
+    let shown = 0;
+    for (const [id, rows] of groups()) {
+      const def = (cfg.sources || {})[id] || {};
+      const hit = filter ? rows.filter(r => r[0].toLowerCase().includes(filter)) : rows;
+      if (!hit.length) continue;
+      const open = !!filter || expanded.has(id) || hit.length <= 8;
+      list.append(el('div', {class:'pgroup'},
+        el('b', {}, id),
+        el('span', {}, (def.type === 'device' ? def.metric : def.type === 'sensor' ? def.sensor : def.type || '')
+          + ' · ' + hit.length + ' data')));
+      const visible = open ? hit : hit.slice(0, 6);
+      for (const [p, v] of visible) {
+        const label = filter
+          ? el('em', {}, p)            // sorot baris yang cocok
+          : el('span', {style:'color:var(--fg)'}, p);
+        list.append(el('div', {class:'prow' + (p === current ? ' on' : ''), onclick: () => pick(p)},
+          label, el('span', {}, String(v))));
+        shown++;
+      }
+      if (!open && hit.length > visible.length) {
+        list.append(el('div', {class:'pmore', onclick: () => { expanded.add(id); draw(filter); }},
+          '+ ' + (hit.length - visible.length) + ' data lagi di ' + id));
+      }
+    }
+    if (!shown) list.append(el('div', {class:'empty', style:'padding:14px'}, 'tidak ada yang cocok'));
+  }
+  draw('');
+
+  search.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const first = list.querySelector('.prow');
+    if (first) first.click();
+  });
+
+  dialog('Pilih data', [search, list],
+    current ? [['Kosongkan', () => { $('#dlg').close(); on(''); }]] : []);
+  setTimeout(() => search.focus(), 50);
+}
+function fPath(label,val,on){ return el('div',{class:'f'},el('label',{},label),pathSelect(val,on)); }
+
+// -------------------------------------------------------------- katalog ----
+/** Cek apakah masih ada kotak kosong di halaman — logikanya sama dengan penata letak di HP. */
+function hasRoom(p, w = 1, h = 1) {
+  const cols = Math.min(8, Math.max(1, p.cols||3)), rows = Math.min(8, Math.max(1, p.rows||2));
+  const taken = Array.from({length:rows},()=>Array(cols).fill(false));
+  const free = (r,c,ww,hh) => { if(r+hh>rows||c+ww>cols) return false;
+    for(let rr=r;rr<r+hh;rr++) for(let cc=c;cc<c+ww;cc++) if(taken[rr][cc]) return false; return true; };
+  for (const wd of (p.widgets||[])) {
+    const ww = Math.min(cols,Math.max(1,wd.w||1)), hh = Math.min(rows,Math.max(1,wd.h||1));
+    let placed = false;
+    outer: for(let r=0;r<rows;r++) for(let c=0;c<cols;c++) if(free(r,c,ww,hh)) {
+      for(let rr=r;rr<r+hh;rr++) for(let cc=c;cc<c+ww;cc++) taken[rr][cc]=true;
+      placed = true; break outer;
+    }
+    if (!placed) return false;
+  }
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++) if(free(r,c,w,h)) return true;
+  return false;
+}
+
+/**
+ * Widget yang tidak kebagian kotak tidak akan tergambar sama sekali — jadi sebelum menambah,
+ * halaman dilebarkan dulu, atau dibuatkan halaman baru kalau sudah mentok.
+ */
+function ensureRoom() {
+  let p = cfg.pages[page];
+  if (!p) { cfg.pages.push({name:'baru',cols:3,rows:2,widgets:[]}); page = cfg.pages.length-1; return; }
+  if (hasRoom(p)) return;
+  if ((p.rows||2) < 3) { p.rows = (p.rows||2) + 1; toast('halaman ditambah 1 baris supaya muat'); return; }
+  cfg.pages.push({name:'halaman '+(cfg.pages.length+1), cols:p.cols||3, rows:2, widgets:[]});
+  page = cfg.pages.length - 1;
+  toast('halaman "'+(p.name||'')+'" penuh — dibuatkan halaman baru');
+}
+
+function uniqueName(base) {
+  let n = base.replace(/[^\w]/g,'').toLowerCase() || 'data', i = 2;
+  while (cfg.sources[n]) n = base + (i++);
+  return n;
+}
+function addSource(name, def, widget) {
+  snapshot();
+  const id = uniqueName(name);
+  cfg.sources[id] = def;
+  if (widget) {
+    const w = Object.assign({type:'value', title: name.toLowerCase()}, widget);
+    // preset boleh menulis "$ID" karena nama sumber final baru diketahui di sini
+    for (const [k, v] of Object.entries(w)) if (typeof v === 'string') w[k] = v.replace('$ID', id);
+    setSpec(w, id + (widget.path ? '.' + widget.path : ''));
+    ensureRoom();
+    cfg.pages[page].widgets = cfg.pages[page].widgets || [];
+    cfg.pages[page].widgets.push(w);
+    sel = cfg.pages[page].widgets.length - 1;
+    tab = 'layar';
+    toast(`"${id}" ditambahkan dan sudah dipasang di layar`);
+  } else {
+    toast(`sumber "${id}" ditambahkan — sekarang bisa dipilih di widget`);
+  }
+  changed();
+  return id;
+}
+
+function catalogPane() {
+  const wrap = el('div');
+  const head = el('div',{class:'card'},
+    el('h2',{},'Semua yang bisa dipantau HP ini'),
+    el('div',{class:'sub'},'Daftar ini dibaca langsung dari HP-mu, lengkap dengan nilainya barusan. Klik "Pakai" untuk menambahkannya sebagai sumber data, atau "Pakai + taruh di layar" supaya langsung muncul sebagai widget.'),
+    el('button',{class:'ghost sm',onclick:()=>{catalog=null; loadCatalog();}},'Muat ulang daftar'));
+  wrap.append(head);
+
+  if (!catalog) {
+    const sk = el('div',{class:'card'}, el('h2',{},'Membaca isi HP…'),
+      el('div',{class:'sub'},'Sensor diprobe langsung dari perangkat, sekitar 2 detik.'));
+    const g = el('div',{class:'gallery'});
+    for (let i=0;i<6;i++) g.append(el('div',{class:'item'},
+      el('div',{class:'skel',style:'height:14px;width:55%'}),
+      el('div',{class:'skel',style:'height:11px;width:85%'}),
+      el('div',{class:'skel',style:'height:26px'})));
+    sk.append(g); wrap.append(sk); loadCatalog(); return wrap;
+  }
+
+  // sensor fisik
+  const sBox = el('div',{class:'card'}, el('h2',{},'Sensor fisik'),
+    el('div',{class:'sub'},'Yang benar-benar terpasang di Galaxy Z Flip 3 ini.'));
+  const sg = el('div',{class:'gallery'});
+  Object.entries(catalog.sensors || {}).forEach(([name, val]) => {
+    const [judul, ket] = SENSOR_NAMA[name] || [name, ''];
+    const now = val ? Object.entries(val).slice(0,3).map(([k,v]) =>
+      `${k}=${typeof v === 'number' ? Math.round(v*100)/100 : v}`).join('  ') : 'belum ada pembacaan';
+    sg.append(el('div',{class:'item'},
+      el('b',{},judul), el('small',{},ket), el('div',{class:'now'},now),
+      el('div',{class:'acts'},
+        el('button',{class:'sm',onclick:()=>addSource(name,
+          {type:'sensor',sensor:name,intervalSec:5})},'Pakai'),
+        el('button',{class:'sm primary',onclick:()=>addSource(name,
+          {type:'sensor',sensor:name,intervalSec:5},
+          {path:'value', title:judul.toLowerCase(), decimals:1})},'Pakai + taruh di layar'))));
+  });
+  sBox.append(sg); wrap.append(sBox);
+
+  // metrik sistem
+  const mBox = el('div',{class:'card'}, el('h2',{},'Kondisi HP'),
+    el('div',{class:'sub'},'Diambil dari sistem, bukan dari sensor.'));
+  const mg = el('div',{class:'gallery'});
+  (catalog.device || []).forEach(d => {
+    const [judul, ket] = METRICS[d.metric] || [d.metric,''];
+    const paths = []; if (d.sample) walk('', d.sample, paths);
+    const now = d.error ? ('⚠ ' + d.error)
+      : paths.slice(0,3).map(([k,v]) => `${k}=${v}`).join('  ');
+    const first = paths.find(([k]) => !k.includes('.')) || paths[0];
+    mg.append(el('div',{class:'item'},
+      el('b',{},judul), el('small',{},ket), el('div',{class:'now'},now),
+      el('div',{class:'acts'},
+        el('button',{class:'sm',onclick:()=>addSource(d.metric,
+          {type:'device',metric:d.metric,intervalSec:10})},'Pakai'),
+        el('button',{class:'sm primary',onclick:()=>addSource(d.metric,
+          {type:'device',metric:d.metric,intervalSec:10},
+          {path:first?first[0]:'', title:judul.toLowerCase(), decimals:0})},'Pakai + taruh di layar'))));
+  });
+  mBox.append(mg); wrap.append(mBox);
+
+  // layanan & internet
+  const aBox = el('div',{class:'card'}, el('h2',{},'Layanan & internet'),
+    el('div',{class:'sub'},'Contoh siap pakai. Yang butuh kunci akan membuka form dulu.'));
+  const ag = el('div',{class:'gallery'});
+  const preset = (judul, ket, act) => ag.append(el('div',{class:'item'},
+    el('b',{},judul), el('small',{},ket),
+    el('div',{class:'acts'}, el('button',{class:'sm primary',onclick:act},'Pasang'))));
+
+  preset('Cuaca kotamu','Suhu, kelembapan, angin dari Open-Meteo. Tanpa API key.', () => {
+    let kota = 'Jakarta';
+    dialog('Cuaca — pilih kota', [
+      fSelect('Kota', kota, v => kota = v, Object.keys(KOTA).map(k => [k,k]))
+    ], [['Pasang', () => {
+      const [la, lo] = KOTA[kota];
+      $('#dlg').close();
+      addSource('cuaca', {type:'http', intervalSec:900,
+        url:`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&timezone=Asia%2FJakarta`},
+        {path:'current.temperature_2m', title:kota.toLowerCase(), unit:'°C', decimals:1});
+    }, 'primary']]);
+  });
+  preset('Harga Bitcoin','Kurs BTC/USD dari Coinbase. Tanpa API key.', () =>
+    addSource('btc', {type:'http', intervalSec:300, url:'https://api.coinbase.com/v2/prices/BTC-USD/spot'},
+      {path:'data.amount', title:'btc', format:'compact', color:'warn'}));
+  preset('Chart Bitcoin 24 jam','Grafik harga BTC/USDT per jam dari Binance. Tanpa API key.', () =>
+    addSource('btcchart', {type:'http', intervalSec:300,
+      url:'https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=48'},
+      {type:'chart', title:'btc', index:4, maxPoints:48, format:'compact', w:2}));
+  preset('Chart Ethereum 24 jam','Grafik harga ETH/USDT per jam dari Binance. Tanpa API key.', () =>
+    addSource('ethchart', {type:'http', intervalSec:300,
+      url:'https://api.binance.com/api/v3/klines?symbol=ETHUSDT&interval=1h&limit=48'},
+      {type:'chart', title:'eth', index:4, maxPoints:48, format:'compact', w:2}));
+  preset('Candle Bitcoin','Lilin OHLC BTC/USDT per jam dari Binance. Tanpa API key.', () =>
+    addSource('btccandle', {type:'http', intervalSec:300,
+      url:'https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=40'},
+      {type:'candle', title:'btc', maxPoints:40, format:'compact', w:2}));
+  preset('Candle IHSG','Lilin OHLC IHSG per jam dari Yahoo Finance. Tanpa API key.', () =>
+    addSource('ihsgcandle', {type:'http', intervalSec:900,
+      url:'https://query1.finance.yahoo.com/v8/finance/chart/%5EJKSE?range=5d&interval=60m'},
+      {type:'candle', title:'ihsg', path:'chart.result.0.indicators.quote.0',
+       timePath:'$ID.chart.result.0.timestamp',
+       maxPoints:40, format:'compact', decimals:0, w:2}));
+  preset('Chart IHSG','Indeks Harga Saham Gabungan dari Yahoo Finance. Tanpa API key.', () =>
+    addSource('ihsg', {type:'http', intervalSec:900,
+      url:'https://query1.finance.yahoo.com/v8/finance/chart/%5EJKSE?range=5d&interval=60m'},
+      {type:'chart', title:'ihsg', path:'chart.result.0.indicators.quote.0.close',
+       timePath:'$ID.chart.result.0.timestamp',
+       maxPoints:60, format:'compact', decimals:0, w:2}));
+  preset('Kurs USD → IDR','Nilai tukar harian dari Frankfurter. Tanpa API key.', () =>
+    addSource('kurs', {type:'http', intervalSec:3600, url:'https://api.frankfurter.app/latest?from=USD&to=IDR'},
+      {path:'rates.IDR', title:'usd/idr', format:'compact'}));
+  preset('Uptime Kuma','Status semua monitor jadi titik hijau/merah. Butuh API key Kuma.', () =>
+    sourceDialog(null, {type:'http', format:'prom', url:'http://127.0.0.1:3001/metrics',
+      basicAuth:{user:'', pass:''}, intervalSec:60}, 'kuma'));
+  preset('AdGuard Home','Jumlah query & yang diblokir. Butuh user/password AdGuard.', () =>
+    sourceDialog(null, {type:'http', url:'http://127.0.0.1/control/stats',
+      basicAuth:{user:'', pass:''}, intervalSec:60}, 'adguard'));
+  if (catalog.root) {
+    preset('Cek layanan hidup','Ping port di HP ini, hasilnya 200 kalau sehat.', () =>
+      sourceDialog(null, {type:'shell', root:true, format:'number', intervalSec:60,
+        cmd:'curl -s -o /dev/null -w %{http_code} http://127.0.0.1:3001'}, 'cek'));
+    preset('Jumlah koneksi aktif','Berapa koneksi TCP yang sedang terbuka.', () =>
+      addSource('koneksi', {type:'shell', root:true, format:'number', intervalSec:60,
+        cmd:'ss -tn state established | wc -l'}, {title:'koneksi', decimals:0}));
+  }
+  aBox.append(ag); wrap.append(aBox);
+  return wrap;
+}
+
+async function loadCatalog() {
+  try {
+    catalog = await (await fetch('/catalog.json' + q())).json();
+  } catch (e) { catalog = {sensors:{}, device:[], root:false}; }
+  if (tab === 'katalog') render();
+}
+
+// ----------------------------------------------------------- sumber data ----
+function sourcesPane() {
+  const box = el('div',{class:'card'}, el('h2',{},'Sumber data'),
+    el('div',{class:'sub'},'Tempat angka-angka di layar diambil. Titik hijau = sedang jalan.'));
+  const tb = el('table',{}, el('tr',{},
+    el('th',{},'Nama'), el('th',{},'Jenis'), el('th',{},'Nilai sekarang'), el('th',{},'Tiap'), el('th',{},'')));
+  for (const [id, def] of Object.entries(cfg.sources)) {
+    const st = live[id] || {};
+    const col = def.disabled ? '#5c6b7a' : st.error ? 'var(--bad)'
+      : st.value !== undefined ? 'var(--good)' : 'var(--warn)';
+    const jenis = def.type === 'device' ? 'Kondisi HP · ' + def.metric
+      : def.type === 'sensor' ? 'Sensor · ' + def.sensor
+      : def.type === 'http' ? 'Web / API' : def.type === 'shell' ? ('Perintah' + (def.root?' (root)':'')) : def.type;
+    const shown = def.disabled ? 'dimatikan' : st.error ? ('⚠ ' + st.error)
+      : st.value === undefined ? 'menunggu…' : JSON.stringify(st.value).slice(0,70);
+    const cobaLagi = st.error ? el('button',{class:'ghost sm', style:'margin-left:6px',
+      onclick: async (e) => {
+        e.target.textContent = 'mencoba…';
+        try {
+          const r = await (await fetch('/probe'+q(), {method:'POST', body: JSON.stringify(def)})).json();
+          toast(r.ok ? 'sumber "'+id+'" berhasil sekarang' : 'masih gagal: ' + r.error);
+          if (r.ok) fetch('/refresh'+q(), {method:'POST'});
+        } catch (err) { toast('gagal: ' + err.message); }
+        setTimeout(()=>render(), 1200);
+      }}, 'Coba lagi') : null;
+    tb.append(el('tr',{},
+      el('td',{}, el('span',{class:'dot',style:'background:'+col}), el('b',{class:'mono'},id)),
+      el('td',{},jenis),
+      el('td',{}, el('span',{class:'val mono', title: st.error ? String(st.error) : ''}, shown), cobaLagi),
+      el('td',{}, (def.intervalSec ?? 60) + ' dtk'),
+      el('td',{style:'text-align:right;white-space:nowrap'},
+        el('button',{class:'ghost sm',onclick:()=>sourceDialog(id)},'Ubah'),' ',
+        el('button',{class:'ghost sm danger','aria-label':'Hapus sumber '+id, onclick:()=>{
+          const dipakai = cfg.pages.reduce((n,pg)=>n+pg.widgets.filter(w=>w.source===id).length,0);
+          snapshot(); delete cfg.sources[id]; changed();
+          toast('sumber "'+id+'" dihapus'+(dipakai?' — '+dipakai+' widget kehilangan datanya':''), true);
+        }},'Hapus'))));
+  }
+  if (!Object.keys(cfg.sources).length) {
+    box.append(el('div',{class:'empty',style:'padding:14px 0'},
+      'Belum ada sumber data. Buka tab Katalog untuk memilih sensor dan metrik yang ada di HP ini.'));
+  } else box.append(el('div',{class:'tablewrap'}, tb));
+  box.append(el('div',{class:'row',style:'margin-top:13px'},
+    el('button',{class:'primary',onclick:()=>sourceDialog(null)},'+ Tambah sumber data'),
+    el('button',{class:'ghost',onclick:()=>{tab='katalog';render();}},'Lihat katalog HP')));
+  return box;
+}
+
+function sourceDialog(id, preset, presetName) {
+  const isNew = !id;
+  const def = isNew ? (preset || {type:'device', metric:'battery', intervalSec:10})
+                    : JSON.parse(JSON.stringify(cfg.sources[id]));
+  let name = id || presetName || '';
+  const body = el('div'), out = el('div',{class:'out',style:'display:none'});
+
+  const rebuild = () => {
+    body.innerHTML = '';
+    body.append(fText('Nama singkat (dipakai di widget)', name,
+      v => name = v.trim().replace(/[^\w]/g,''), 'mis. batre'));
+    const kinds = el('div',{class:'pick',style:'margin-bottom:14px'});
+    [['device','Kondisi HP','baterai, cpu, ram, wifi, suhu'],
+     ['sensor','Sensor','cahaya, gerak, tekanan'],
+     ['http','Web / API','ambil data dari alamat web'],
+     ['shell','Perintah','jalankan perintah di HP']].forEach(([k,judul,ket]) =>
+      kinds.append(el('button',{class: def.type===k?'chip on':'', onclick:()=>{
+        def.type = k;
+        if(k==='device') { def.metric = def.metric || 'battery'; def.intervalSec ??= 10; }
+        if(k==='sensor') { def.sensor = def.sensor || (sensors[0]||'light'); def.intervalSec ??= 5; }
+        if(k==='http') { def.url = def.url || 'https://'; def.intervalSec ??= 300; }
+        if(k==='shell') { def.cmd = def.cmd || ''; def.intervalSec ??= 60; }
+        rebuild();
+      }}, el('b',{},judul), el('small',{},ket))));
+    body.append(el('label',{},'Ambil dari mana'), kinds);
+
+    if (def.type === 'device')
+      body.append(fSelect('Metrik', def.metric, v=>def.metric=v,
+        Object.entries(METRICS).map(([k,v])=>[k, v[0]+' — '+v[1]])));
+    if (def.type === 'sensor')
+      body.append(fSelect('Sensor', def.sensor, v=>def.sensor=v,
+        (sensors.length?sensors:['light']).map(s=>[s,(SENSOR_NAMA[s]||[s])[0]])));
+    if (def.type === 'http') {
+      body.append(fText('Alamat (URL)', def.url||'', v=>def.url=v, 'https://api.contoh.com/data'));
+      body.append(el('div',{class:'grid2'},
+        fSelect('Isi balasan', def.format||'json', v=>def.format=v,
+          [['json','JSON (paling umum)'],['prom','Prometheus /metrics'],['text','teks biasa'],['number','satu angka']]),
+        fText('Header (opsional)', headerStr(def), v=>setHeader(def,v), 'Authorization: Bearer xxx')));
+      body.append(el('div',{class:'grid2'},
+        fText('User (opsional)', (def.basicAuth||{}).user||'', v=>setAuth(def,'user',v)),
+        fText('Password / API key', (def.basicAuth||{}).pass||'', v=>setAuth(def,'pass',v))));
+    }
+    if (def.type === 'shell') {
+      body.append(fArea('Perintah', def.cmd||'', v=>def.cmd=v,
+        'contoh: curl -s -o /dev/null -w %{http_code} http://127.0.0.1:3001'));
+      body.append(el('div',{class:'grid2'},
+        fSelect('Isi keluaran', def.format||'text', v=>def.format=v,
+          [['text','teks'],['number','satu angka'],['json','JSON'],['prom','Prometheus'],['lines','per baris'],['kv','kunci: nilai']]),
+        el('div',{class:'f'}, el('label',{},'Hak akses'),
+          selectEl(def.root?'1':'0', v=>def.root=v==='1', [['0','biasa'],['1','root']]))));
+    }
+    body.append(el('div',{class:'grid2'},
+      fNum('Ambil ulang tiap (detik)', def.intervalSec ?? 60, v=>def.intervalSec=v),
+      el('div',{class:'f'}, el('label',{},'Aktif'),
+        selectEl(def.disabled?'0':'1', v=>def.disabled = v==='0', [['1','ya'],['0','dimatikan sementara']]))));
+    body.append(out);
+  };
+  rebuild();
+
+  dialog(isNew ? 'Tambah sumber data' : ('Ubah sumber: ' + id), [body], [
+    ['Coba dulu', async () => {
+      out.style.display='block'; out.textContent='mencoba…';
+      try {
+        const r = await (await fetch('/probe'+q(), {method:'POST', body: JSON.stringify(def)})).json();
+        if (!r.ok) { out.textContent = '⚠ gagal: ' + r.error; return; }
+        const paths = []; walk(name || 'sumber', r.value, paths);
+        out.textContent = 'berhasil! data yang bisa dipakai:\n' +
+          paths.slice(0,25).map(p => `  ${p[0]}  =  ${p[1]}`).join('\n');
+      } catch (e) { out.textContent = '⚠ ' + e; }
+    }],
+    ['Simpan', () => {
+      if (!name) return alert('Nama belum diisi');
+      snapshot();
+      if (id && id !== name) delete cfg.sources[id];
+      cfg.sources[name] = def;
+      $('#dlg').close(); changed();
+    }, 'primary']
+  ]);
+}
+const headerStr = def => Object.entries(def.headers||{}).map(([k,v])=>k+': '+v).join(', ');
+function setHeader(def, s) {
+  const h = {};
+  s.split(',').forEach(part => { const i = part.indexOf(':');
+    if (i > 0) h[part.slice(0,i).trim()] = part.slice(i+1).trim(); });
+  if (Object.keys(h).length) def.headers = h; else delete def.headers;
+}
+function setAuth(def, k, v) {
+  def.basicAuth = def.basicAuth || {user:'', pass:''};
+  def.basicAuth[k] = v;
+  if (!def.basicAuth.user && !def.basicAuth.pass) delete def.basicAuth;
+}
+
+// ------------------------------------------------------------- halaman ----
+function addPage() {
+  snapshot();
+  cfg.pages.push({name:'baru', cols:3, rows:2, widgets:[{type:'clock',format:'HH:mm',sub:'EEE, d MMM'}]});
+  page = cfg.pages.length-1; sel = -1; tab = 'layar'; changed();
+}
+function delPage() {
+  if (cfg.pages.length <= 1) return status('halaman terakhir tidak bisa dihapus','err');
+  const nama = cfg.pages[page].name || ('halaman '+(page+1));
+  const jml = (cfg.pages[page].widgets||[]).length;
+  snapshot(); cfg.pages.splice(page,1); page = 0; sel = -1; changed();
+  toast('halaman "'+nama+'" ('+jml+' widget) dihapus', true);
+}
+function pageSettings() {
+  const p = cfg.pages[page];
+  dialog('Atur halaman', [
+    fText('Nama halaman', p.name||'', v=>{ p.name=v; touched(); }),
+    el('div',{class:'grid2'},
+      fSelect('Kolom', String(p.cols||3), v=>{ snapshot(); p.cols=+v; changed(); },
+        [['2','2 kolom — angka besar'],['3','3 kolom — paling enak dibaca'],['4','4 kolom — padat']]),
+      fSelect('Baris', String(p.rows||2), v=>{ snapshot(); p.rows=+v; changed(); },
+        [['1','1 baris'],['2','2 baris'],['3','3 baris']]))
+  ], [['Selesai', ()=>$('#dlg').close(), 'primary']]);
+}
+function addWidgetDialog() {
+  const pick = el('div',{class:'pick'});
+  Object.entries(TYPES).forEach(([k,[nama,ket]]) => pick.append(el('button',{onclick:()=>{
+    snapshot();
+    const w = {type:k, title:nama.toLowerCase()};
+    if(k==='clock'){ w.format='HH:mm'; w.sub='EEE, d MMM'; delete w.title; }
+    if(k==='gauge'||k==='bar'){ w.min=0; w.max=100; w.unit='%'; }
+    if(k==='list') w.items=[{label:'baris',value:'',decimals:0}];
+    if(k==='text') w.text='tulis di sini';
+    ensureRoom();
+    cfg.pages[page].widgets = cfg.pages[page].widgets || [];
+    cfg.pages[page].widgets.push(w);
+    sel = cfg.pages[page].widgets.length-1;
+    $('#dlg').close(); changed();
+  }}, el('b',{},nama), el('small',{},ket))));
+  dialog('Pilih jenis widget', [pick], []);
+}
+
+// ----------------------------------------------------------------- umum ----
+function settingsPane() {
+  const set = (k,v) => { snapshot(); cfg[k]=v; touched(); };
+  const sch = cfg.schedule || (cfg.schedule = {from:'05:30', to:'23:59', mode:'dim'});
+  const th = THEME();
+  // ---- kontrol layar depan/belakang ----
+  const dBox = el('div',{class:'card'}, el('h2',{},'Mode layar HP'),
+    el('div',{class:'sub'},
+      'Menyalakan/mematikan layar depan dan cover screen dari sini. Butuh root, dan saat memilih '
+      + '"Depan saja" dashboard sengaja berhenti merebut cover screen.'));
+  const dNow = el('div',{class:'sub'},
+    'Sekarang: ' + (displayInfo.state || '—') + ' · pilihan terakhir: ' + (displayInfo.mode || 'auto'));
+  const dRow = el('div',{class:'row'});
+  const kirimMode = async (m) => {
+    dNow.textContent = 'mengirim…';
+    try {
+      const r = await (await fetch('/display'+q(), {method:'POST', body: JSON.stringify({mode:m})})).json();
+      displayInfo = r.display || displayInfo;
+      toast(r.msg || 'terkirim');
+      dNow.textContent = 'Sekarang: ' + (displayInfo.state||'—') + ' · pilihan terakhir: ' + (displayInfo.mode||'auto');
+    } catch (e) { dNow.textContent = 'gagal: ' + e.message; }
+  };
+  (displayInfo.modes && displayInfo.modes.length ? displayInfo.modes : [
+    {id:'cover', nama:'Belakang saja'}, {id:'main', nama:'Depan saja'},
+    {id:'both', nama:'Keduanya hidup'}, {id:'tent', nama:'Mode tenda'},
+    {id:'half', nama:'Setengah terbuka'}, {id:'auto', nama:'Ikuti engsel'}
+  ]).forEach(m => dRow.append(el('button', {
+    class: displayInfo.mode === m.id ? 'primary' : '', title: m.ket || '',
+    onclick: () => kirimMode(m.id)
+  }, m.nama)));
+  dBox.append(dRow);
+  const rotSekarang = (((cfg.rotate|0)%360)+360)%360;
+  const rotRow = el('div',{class:'row',style:'margin-top:10px'},
+    el('span',{style:'font-size:12.5px;color:var(--muted)'},'Rotasi tampilan'));
+  [[0,'0°'],[90,'90°'],[180,'180°'],[270,'270°']].forEach(([deg,lab]) =>
+    rotRow.append(el('button',{class:'sm'+(rotSekarang===deg?' primary':''),
+      onclick:()=>{ snapshot(); cfg.rotate = deg; changed(); }}, lab)));
+  dBox.append(rotRow);
+  dBox.append(el('div',{class:'sub',style:'margin-top:6px'},
+    'Memutar isi dashboard di cover screen — berguna kalau HP disandarkan miring. '
+    + 'Sentuhan ikut diputar, jadi tap kiri/kanan tetap sesuai yang terlihat.'));
+  const keluar = async (menit) => {
+    const r = await (await fetch('/exit'+q(), {method:'POST', body: JSON.stringify({minutes: menit})})).json();
+    toast(r.msg || 'dashboard keluar');
+    dNow.textContent = r.msg || '';
+  };
+  dBox.append(el('div',{class:'row',style:'margin-top:10px'},
+    el('span',{style:'font-size:12.5px;color:var(--muted)'},'Beri layar ke aplikasi lain'),
+    el('button',{class:'sm danger',onclick:()=>keluar(0)},'Keluar dari dashboard'),
+    el('button',{class:'sm',onclick:()=>keluar(10)},'Jeda 10 menit'),
+    el('button',{class:'sm',onclick:()=>keluar(60)},'Jeda 1 jam')));
+  dBox.append(el('div',{class:'sub',style:'margin-top:6px'},
+    'Dashboard berhenti merebut cover screen sehingga SamSprung atau aplikasi lain bisa dipakai. '
+    + 'Di HP: tahan layar ±1 detik untuk membuka menu yang sama. Kembalikan lewat '
+    + '"Tampilkan di cover screen" atau tunggu jedanya habis.'));
+  dBox.append(el('div',{class:'row',style:'margin-top:8px'},
+    el('button',{class:'ghost',onclick:()=>kirimMode('on')},'Nyalakan layar'),
+    el('button',{class:'ghost',onclick:()=>kirimMode('off')},'Matikan layar'),
+    el('button',{class:'ghost sm',onclick:async()=>{
+      const r = await (await fetch('/display'+q(),{method:'POST',body:'{}'})).json();
+      displayInfo = r.display || displayInfo;
+      dNow.textContent = 'Sekarang: ' + (displayInfo.state||'—') + ' · pilihan terakhir: ' + (displayInfo.mode||'auto');
+    }},'Segarkan')));
+  dBox.append(dNow);
+
+  const box = el('div',{class:'card'}, el('h2',{},'Layar'),
+    el('div',{class:'sub'},'Semua perubahan langsung terkirim ke HP.'));
+  box.append(el('div',{class:'grid2'},
+    (()=>{ const lab = el('label',{},'Terang layar: '+Math.round((cfg.brightness??.35)*100)+'%');
+      return el('div',{class:'f'}, lab,
+        el('input',{type:'range',min:'1',max:'100',value:Math.round((cfg.brightness??.35)*100),
+          oninput:e=>{ cfg.brightness = +e.target.value/100;
+            lab.textContent = 'Terang layar: '+e.target.value+'%'; touched(); }})); })(),
+    fNum('Ganti halaman tiap (detik, 0 = manual)', cfg.pageIntervalSec ?? 15, v=>set('pageIntervalSec',v))));
+  const tsLab = el('label',{},'Ukuran teks kecil (judul, satuan, baris daftar): '
+    + Math.round((cfg.textScale ?? 1.15)*100) + '%');
+  box.append(el('div',{class:'f'}, tsLab,
+    el('input',{type:'range',min:'70',max:'200',step:'5',value:Math.round((cfg.textScale ?? 1.15)*100),
+      oninput:e=>{ cfg.textScale = +e.target.value/100;
+        tsLab.textContent = 'Ukuran teks kecil (judul, satuan, baris daftar): '+e.target.value+'%';
+        touched(); }})));
+  box.append(el('div',{class:'grid3'},
+    fText('Mulai mode malam jam', sch.to||'23:59', v=>{ sch.to=v; touched(); }),
+    fText('Kembali normal jam', sch.from||'05:30', v=>{ sch.from=v; touched(); }),
+    fSelect('Saat malam', sch.mode||'dim', v=>{ sch.mode=v; touched(); },
+      [['dim','jam kecil redup'],['off','layar dibiarkan mati']])));
+  const crLab = el('label',{},'Lengkungan sudut layar: ' + Math.round(cornerR()) + ' px'
+    + (cfg.cornerRadius === undefined ? ' (otomatis)' : ''));
+  box.append(el('div',{class:'f'}, crLab,
+    el('input',{type:'range',min:'0',max:'40',step:'1',value:Math.round(cornerR()),
+      oninput:e=>{ cfg.cornerRadius = +e.target.value;
+        crLab.textContent = 'Lengkungan sudut layar: '+e.target.value+' px';
+        touched(); }}),
+    el('div',{class:'sub'},
+      'Panel Z Flip 3 tidak kotak sempurna. Geser sampai isi layar tidak terpotong di pojok. '
+      + 'Nilainya juga dipakai untuk memangkas sudut kanvas.'),
+    el('div',{class:'row'},
+      el('button',{class:'ghost sm',onclick:()=>{ snapshot(); delete cfg.cornerRadius; changed(); }},
+        'Kembali otomatis'),
+      el('span',{style:'font-size:12.5px;color:var(--dim)'}, 'Pangkas sudut kanvas'),
+      el('div',{style:'flex:0 1 230px'},
+        selectEl(cfg.cornerClip === false ? '0' : '1',
+          v => { snapshot(); cfg.cornerClip = (v === '1'); changed(); },
+          [['1','ya — ikut bentuk layar'],['0','tidak — biarkan kotak']])))));
+  box.append(el('div',{class:'grid3'},
+    fSelect('Baris status atas', cfg.showBar===false?'0':'1', v=>set('showBar',v==='1'),
+      [['1','tampilkan'],['0','sembunyikan']]),
+    fNum('Geser anti burn-in tiap (detik)', cfg.burnInShiftSec ?? 90, v=>set('burnInShiftSec',v)),
+    fSelect('Rebut layar saat HP dilipat', cfg.reclaim===false?'0':'1', v=>set('reclaim',v==='1'),
+      [['1','ya'],['0','jangan']])));
+
+  const themeBox = el('div',{class:'card'}, el('h2',{},'Tema'),
+    el('div',{class:'sub'},'Gaya menentukan cara menggambar (kotak, grafik, font); palet menentukan warnanya. Bebas dicampur.'));
+
+  const styleChips = el('div',{class:'chips'});
+  (skins.styles||[]).forEach(st => styleChips.append(el('button',{
+    class:'chip'+(STYLE()===st.id?' on':''), title: st.desc,
+    onclick:()=>{ snapshot(); cfg.style = st.id; changed(); }}, st.name)));
+  themeBox.append(el('div',{class:'f'}, el('label',{},'Gaya tampilan'), styleChips));
+  const cur = (skins.styles||[]).find(x=>x.id===STYLE());
+  if (cur) themeBox.append(el('div',{class:'sub'}, cur.desc));
+
+  const gal = el('div',{class:'gallery'});
+  (skins.palettes||[]).forEach(pal => {
+    const sw = el('div',{class:'sw'});
+    ['bg','panel','line','accent','good','warn','bad','fg'].forEach(k =>
+      sw.append(el('i',{style:'background:'+pal.colors[k]})));
+    const active = (cfg.palette||'midnight') === pal.id;
+    gal.append(el('div',{class:'item'+(active?' on':'')},
+      el('b',{},pal.name), sw,
+      el('div',{class:'acts'}, el('button',{class:'sm'+(active?' primary':''),
+        onclick:()=>{ snapshot(); cfg.palette = pal.id; delete cfg.theme; changed(); }},
+        active ? 'terpakai' : 'Pakai'))));
+  });
+  themeBox.append(el('div',{class:'f'}, el('label',{},'Palet warna'), gal));
+
+  const colors = el('div',{class:'grid3'});
+  [['bg','latar'],['panel','kotak'],['fg','tulisan'],['accent','aksen'],['good','hijau'],
+   ['warn','kuning'],['bad','merah'],['dim','abu'],['line','garis']]
+    .forEach(([k,nama]) => colors.append(el('div',{class:'f'}, el('label',{},nama),
+      el('input',{type:'color',value:th[k],oninput:e=>{
+        cfg.theme = Object.assign({}, th); cfg.theme[k] = e.target.value; touched(); }}))));
+  themeBox.append(el('details',{},
+    el('summary',{},'Sesuaikan warna sendiri (menimpa palet)'), colors,
+    el('button',{class:'ghost sm',onclick:()=>{ snapshot(); delete cfg.theme; changed(); }},
+      'Kembali ke warna palet')));
+
+  const sysBox = el('div',{class:'card'}, el('h2',{},'Sistem'));
+  sysBox.append(el('div',{class:'grid2'},
+    fText('Kata sandi halaman setting (kosong = tanpa sandi)', cfg.configToken||'', v=>set('configToken',v)),
+    fSelect('Jalan sendiri saat HP menyala', cfg.startOnBoot===false?'0':'1',
+      v=>set('startOnBoot',v==='1'), [['1','ya'],['0','tidak']])));
+  sysBox.append(el('div',{class:'row'},
+    el('button',{onclick: async ()=>{
+      const teks = await (await fetch('/log.txt'+q())).text();
+      const pre = el('div',{class:'out',style:'max-height:52vh'}, teks || '(log kosong)');
+      dialog('Log aplikasi (200 baris terakhir)', [
+        el('div',{class:'sub'},'Berguna saat sumber data gagal atau dashboard berulah.'), pre
+      ], [['Segarkan', async ()=>{ pre.textContent = await (await fetch('/log.txt'+q())).text(); }]]);
+      setTimeout(()=>{ pre.scrollTop = pre.scrollHeight; }, 50);
+    }},'Lihat log'),
+    el('button',{onclick:()=>fetch('/refresh'+q(),{method:'POST'}).then(()=>toast('data di-refresh'))},'Refresh data sekarang'),
+    el('button',{onclick:()=>fetch('/relaunch'+q(),{method:'POST'}).then(()=>toast('dilempar ke cover screen'))},'Tampilkan di cover screen')));
+
+  return el('div',{}, dBox, box, themeBox, sysBox);
+}
+
+function ntfyPane() {
+  const live0 = (live.ntfy||{}).value || {};
+  const n = cfg.ntfy || (cfg.ntfy = {enabled:false, server:'https://ntfy.sh', topic:'',
+                                     sound:true, vibrate:true, popupSec:20});
+  const nset = (k,v) => { snapshot(); n[k]=v; touched(); };
+  const ntfyBox = el('div',{class:'card'}, el('h2',{},'Notifikasi (ntfy.sh)'),
+    el('div',{class:'sub'},
+      'Boleh berlangganan beberapa topic sekaligus. Begitu ada pesan masuk, HP berbunyi dan isinya langsung tampil di layar.'));
+  ntfyBox.append(el('div',{class:'grid2'},
+    fSelect('Aktif', n.enabled ? '1':'0', v=>nset('enabled', v==='1'), [['0','tidak'],['1','ya']]),
+    fText('Server', n.server||'https://ntfy.sh', v=>nset('server',v), 'https://ntfy.sh')));
+
+  // Daftar topic: boleh berapa pun, masing-masing punya baris sendiri + status langsung dari HP
+  const topicsOf = () => {
+    if (Array.isArray(n.topics)) return n.topics;
+    const legacy = String(n.topic||'').split(',').map(t=>t.trim()).filter(Boolean);
+    n.topics = legacy; delete n.topic;      // pindahkan format lama sekali saja
+    return n.topics;
+  };
+  const list = topicsOf();
+  const perTopic = live0.topics || {};
+  const topicBox = el('div',{class:'f'}, el('label',{},'Topic yang diikuti'));
+  if (!list.length) topicBox.append(el('div',{class:'sub'},'belum ada topic — tambahkan di bawah'));
+  list.forEach((t, i) => {
+    const st = perTopic[t];
+    const dotCol = st === 'tersambung' ? 'var(--good)' : st ? 'var(--warn)' : 'var(--dim)';
+    topicBox.append(el('div',{class:'row',style:'gap:8px;margin-bottom:6px;flex-wrap:nowrap'},
+      el('span',{class:'dot',style:'background:'+dotCol, title: st||'belum jalan'}),
+      el('input',{value:t, placeholder:'nama-topic', style:'flex:1',
+        oninput:e=>{ list[i]=e.target.value.trim(); touched(); }}),
+      el('span',{style:'font-size:12px;color:var(--dim);min-width:92px'}, st || '—'),
+      el('button',{class:'ghost sm',onclick:async()=>{
+        const r = await (await fetch('/ntfy-test'+q(),{method:'POST',
+          body:JSON.stringify({topic:list[i]})})).json();
+        toast(r.msg||'terkirim');
+      }},'Tes'),
+      el('button',{class:'ghost sm danger','aria-label':'Hapus topic',onclick:()=>{ snapshot(); list.splice(i,1); changed(); }},'×')));
+  });
+  topicBox.append(el('div',{class:'row'},
+    el('button',{class:'sm',onclick:()=>{ snapshot(); list.push(''); changed(); }},'+ topic'),
+    el('button',{class:'ghost sm',onclick:()=>{ snapshot();
+      list.push('flipdash-'+Math.random().toString(36).slice(2,10)); changed(); }},'+ topic acak')));
+  ntfyBox.append(topicBox);
+  ntfyBox.append(el('div',{class:'grid3'},
+    fSelect('Suara', n.sound===false?'0':'1', v=>nset('sound', v==='1'), [['1','nyala'],['0','mati']]),
+    fSelect('Getar', n.vibrate===false?'0':'1', v=>nset('vibrate', v==='1'), [['1','nyala'],['0','mati']]),
+    fNum('Popup di layar (detik, 0 = jangan)', n.popupSec ?? 20, v=>nset('popupSec',v))));
+  ntfyBox.append(el('div',{class:'grid2'},
+    fText('Token (opsional, untuk topic terkunci)', n.token||'', v=>nset('token',v)),
+    fNum('Bunyi hanya kalau prioritas ≥', n.minPriority ?? 1, v=>nset('minPriority',v))));
+  ntfyBox.append(el('div',{class:'row'},
+    el('span',{style:'font-size:12.5px;color:var(--dim)'},
+      'Status: ' + (live0.status || 'belum jalan') + ' · ' + (live0.count ?? 0) + ' pesan masuk'),
+    el('button',{class:'ghost sm',onclick:()=>render()},'Segarkan status')));
+  ntfyBox.append(el('div',{class:'sub',style:'margin-top:8px'},
+    'Kirim dari mana saja: curl -d "halo" ' + (n.server||'https://ntfy.sh') + '/' + (list[0]||'<topic>')));
+
+  return ntfyBox;
+}
+
+/**
+ * Kartu pemilih token yang dipakai dua tempat: tab "Chart token" (memasang widget baru) dan
+ * tombol "Ganti token" di panel widget (mengubah widget yang sudah ada).
+ */
+function tokenPickerCard(opts) {
+  // Kartu ini juga dipakai di dalam dialog. render() hanya membangun ulang area utama, jadi kalau
+  // ganti bursa memanggilnya, kartu di dialog tetap memakai logika bursa yang lama — persis bug
+  // "pilih OKX tapi yang dicek Binance". Karena itu kartu membangun ulang dirinya sendiri.
+  const holder = el('div');
+  const bangun = () => { holder.innerHTML = ''; holder.append(isiKartu(opts, bangun)); };
+  bangun();
+  return holder;
+}
+
+function isiKartu(opts, bangun) {
+  const labelTombol = (opts && opts.label) || 'Pasang chart';
+  const onApply = (opts && opts.onApply) || null;
+  const BURSA = {
+    binance: {nama:'Binance (USDT)', contoh:'BTCUSDT',
+      tf:{'1m':'1m','5m':'5m','15m':'15m','1j':'1h','4j':'4h','1h':'1d'},
+      url:(sym,tf,n)=>`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${tf}&limit=${n}`,
+      w:{ohlc:[1,2,3,4], timeIndex:0}},
+    indodax: {nama:'Indodax (IDR)', contoh:'BTCIDR',
+      tf:{'1m':1,'5m':5,'15m':15,'1j':60,'4j':240,'1h':1440},
+      url:(sym,tf,n)=>`https://indodax.com/tradingview/history_v2?symbol=${sym}&tf=${tf}`
+        + `&from={now-${Math.ceil(tf*n/60)+1}h}&to={now}`,
+      w:{}},
+    bitget: {nama:'Bitget', contoh:'BTCUSDT',
+      tf:{'1m':'1min','5m':'5min','15m':'15min','1j':'1h','4j':'4h','1h':'1day'},
+      url:(sym,tf,n)=>`https://api.bitget.com/api/v2/spot/market/candles?symbol=${sym}&granularity=${tf}&limit=${n}`,
+      w:{path:'data', ohlc:[1,2,3,4], timeIndex:0}},
+    bybit: {nama:'Bybit', contoh:'BTCUSDT',
+      tf:{'1m':'1','5m':'5','15m':'15','1j':'60','4j':'240','1h':'D'},
+      url:(sym,tf,n)=>`https://api.bybit.com/v5/market/kline?category=spot&symbol=${sym}&interval=${tf}&limit=${n}`,
+      w:{path:'result.list', ohlc:[1,2,3,4], timeIndex:0, reverse:true}},
+    okx: {nama:'OKX', contoh:'BTC-USDT',
+      tf:{'1m':'1m','5m':'5m','15m':'15m','1j':'1H','4j':'4H','1h':'1D'},
+      url:(sym,tf,n)=>`https://www.okx.com/api/v5/market/candles?instId=${sym}&bar=${tf}&limit=${n}`,
+      w:{path:'data', ohlc:[1,2,3,4], timeIndex:0, reverse:true}},
+    yahoo: {nama:'Yahoo (saham, indeks, forex)', contoh:'BBCA.JK',
+      tf:{'5m':'5m','15m':'15m','1j':'60m','1h':'1d'},
+      url:(sym,tf,n)=>`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}`
+        + `?range=${tf==='1d'?'3mo':'5d'}&interval=${tf}`,
+      w:{path:'chart.result.0.indicators.quote.0', timePath:'$ID.chart.result.0.timestamp'},
+      wLine:{path:'chart.result.0.indicators.quote.0.close', timePath:'$ID.chart.result.0.timestamp'}}
+  };
+
+  const tBox = el('div', {class: opts && opts.polos ? '' : 'card'},
+    opts && opts.polos ? null : el('h2',{},'Chart token & pasar'),
+    el('div',{class:'sub'},
+      'Semua bursa gratis tanpa API key dan sudah diuji bisa diakses dari HP ini. '
+      + 'Cari tokennya, klik hasilnya, cek dulu kalau perlu, lalu terapkan.'));
+
+  // Kartu ini bisa hidup dua-duanya sekaligus (tab + dialog). Menyalin state ke variabel lokal
+  // membuat tampilan dan logika bisa berbeda — itu sumber bug "pilih OKX tapi kena Binance".
+  // Jadi semua aksi membaca tokenPick langsung.
+  if (!BURSA[tokenPick.bursa]) tokenPick.bursa = 'binance';
+  if (!(tokenPick.tf in BURSA[tokenPick.bursa].tf))
+    tokenPick.tf = Object.keys(BURSA[tokenPick.bursa].tf)[0];
+  const B = () => tokenPick.bursa;
+  let { bursa, simbol, tf: tfLabel, jenis, jumlah } = tokenPick;
+
+  const info = el('div',{class:'sub',style:'margin-top:8px'});
+  const hasilCek = el('div',{class:'out',style:'display:none'});
+  const terpilih = el('b',{class:'mono',style:'color:var(--accent)'}, simbol || '—');
+  const hasil = el('div',{class:'plist',style:'max-height:240px'});
+  const cari = el('input',{value:'', placeholder:'ketik nama atau simbol: BTC, SOL, BBCA, IHSG…',
+    oninput:()=>jadwalkanCari()});
+
+  let timerCari = null;
+  const jadwalkanCari = () => { clearTimeout(timerCari); timerCari = setTimeout(cariSekarang, 320); };
+
+  function pilih(sym) {
+    simbol = tokenPick.simbol = sym;
+    terpilih.textContent = sym;
+    hasilCek.style.display = 'none';
+    [...hasil.querySelectorAll('.prow')].forEach(r =>
+      r.classList.toggle('on', r.firstChild.textContent === sym));
+  }
+
+  function tampilkanHasil(rows) {
+    hasil.innerHTML = '';
+    if (!rows.length) {
+      hasil.append(el('div',{class:'empty',style:'padding:10px'},
+        'tidak ada yang cocok — tekan Enter untuk memakai teks yang kamu ketik apa adanya'));
+      return;
+    }
+    rows.slice(0, 60).forEach(([sym, ket]) => hasil.append(
+      el('div',{class:'prow' + (sym===simbol?' on':''), onclick:()=>pilih(sym)},
+        el('b',{style:'color:var(--fg)'}, sym), el('span',{}, ket || ''))));
+  }
+
+  async function cariSekarang() {
+    const teks = (cari.value || '').trim().toUpperCase();
+    const lokal = simbolCache[B()] || [];
+    if (lokal.length) {
+      const cocok = teks
+        ? lokal.filter(x => x.includes(teks))
+               .sort((a,b)=>(b.startsWith(teks)-a.startsWith(teks))||a.localeCompare(b))
+        : lokal;
+      info.textContent = cocok.length + ' dari ' + lokal.length + ' simbol di ' + BURSA[B()].nama;
+      tampilkanHasil(cocok.map(x => [x, '']));
+      return;
+    }
+    // Yahoo tidak punya daftar simbol; pakai API pencariannya lewat HP (sekaligus bebas CORS)
+    if (B() !== 'yahoo') { tampilkanHasil([]); return; }
+    if (teks.length < 2) {
+      info.textContent = 'ketik minimal 2 huruf untuk mencari di Yahoo';
+      hasil.innerHTML = ''; return;
+    }
+    info.textContent = 'mencari di Yahoo lewat HP…';
+    try {
+      const def = {type:'http', timeoutSec:20,
+        url:'https://query1.finance.yahoo.com/v1/finance/search?quotesCount=15&newsCount=0&q='
+            + encodeURIComponent(teks)};
+      const r = await (await fetch('/probe'+q(), {method:'POST', body: JSON.stringify(def)})).json();
+      if (!r.ok) throw new Error(r.error);
+      const rows = (r.value.quotes||[]).filter(x=>x.symbol)
+        .map(x => [x.symbol, [(x.shortname||x.longname||''), x.exchDisp].filter(Boolean).join(' · ')]);
+      info.textContent = rows.length + ' hasil dari Yahoo';
+      tampilkanHasil(rows);
+    } catch (e) { info.textContent = 'gagal mencari: ' + e.message; tampilkanHasil([]); }
+  }
+
+  cari.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const baris = hasil.querySelector('.prow');
+    if (baris) baris.click();
+    else if (cari.value.trim()) pilih(cari.value.trim().toUpperCase());
+  });
+
+  const defDaftar = (b) => b === 'binance'
+      ? {type:'http', url:'https://api.binance.com/api/v3/ticker/price', timeoutSec:20}
+      : b === 'indodax'
+      ? {type:'http', url:'https://indodax.com/api/summaries', timeoutSec:20}
+      : b === 'bitget'
+      ? {type:'http', url:'https://api.bitget.com/api/v2/spot/public/symbols', timeoutSec:25}
+      : b === 'okx'
+      ? {type:'http', url:'https://www.okx.com/api/v5/public/instruments?instType=SPOT', timeoutSec:25}
+      : b === 'bybit'
+      ? {type:'http', url:'https://api.bybit.com/v5/market/instruments-info?category=spot&limit=1000',
+         timeoutSec:25} : null;
+
+  const bacaDaftar = (b, v) =>
+      b === 'binance' ? v.map(x => x.symbol)
+    : b === 'bitget'  ? (v.data || []).map(x => x.symbol)
+    : b === 'okx'     ? (v.data || []).map(x => x.instId)
+    : b === 'bybit'   ? ((v.result || {}).list || []).map(x => x.symbol)
+    : Object.keys(v.tickers || {}).map(k => k.replace('_','').toUpperCase());
+
+  async function muatDaftar(b) {
+    if (simbolCache[b]) return simbolCache[b];
+    const def = defDaftar(b);
+    if (!def) { simbolCache[b] = []; return simbolCache[b]; }
+    try {
+      const r = await (await fetch('/probe'+q(), {method:'POST', body: JSON.stringify(def)})).json();
+      if (!r.ok) throw new Error(r.error);
+      simbolCache[b] = bacaDaftar(b, r.value).filter(Boolean);
+    } catch (e) {
+      // jangan simpan kegagalan sebagai "daftar kosong" — kalau tidak, pencarian di bursa ini
+      // akan selalu nihil sampai halaman dimuat ulang
+      delete simbolCache[b];
+      info.textContent = 'gagal ambil daftar ' + (BURSA[b] ? BURSA[b].nama : b) + ': ' + e.message;
+      return [];
+    }
+    if (!simbolCache[b].length) delete simbolCache[b];
+    return simbolCache[b] || [];
+  }
+
+  async function muatSimbol() {
+    if (!simbolCache[B()]) info.textContent = 'mengambil daftar simbol lewat HP…';
+    await muatDaftar(B());
+  }
+
+  /** Token tidak ketemu di bursa terpilih? cari di semua bursa sekaligus. */
+  async function cariSemua() {
+    const teks = (cari.value || '').trim().toUpperCase();
+    if (teks.length < 2) return toast('ketik minimal 2 huruf dulu');
+    info.textContent = 'mencari "' + teks + '" di semua bursa…';
+    hasil.innerHTML = '';
+    const daftarBursa = Object.keys(BURSA).filter(b => defDaftar(b));
+    let total = 0;
+    for (const b of daftarBursa) {
+      const list = await muatDaftar(b);
+      const cocok = list.filter(x => x.toUpperCase().includes(teks))
+        .sort((a,c)=>(c.startsWith(teks)-a.startsWith(teks))||a.localeCompare(c)).slice(0, 8);
+      if (!cocok.length) continue;
+      total += cocok.length;
+      hasil.append(el('div',{class:'pgroup'}, el('b',{}, BURSA[b].nama),
+        el('span',{}, cocok.length + ' cocok')));
+      cocok.forEach(sym => hasil.append(el('div',{class:'prow', onclick:()=>{
+        // pindah bursa sekalian, lalu bangun ulang kartunya
+        tokenPick = {bursa:b, simbol:sym, tf:Object.keys(BURSA[b].tf)[0], jenis, jumlah};
+        bangun();
+      }}, el('b',{style:'color:var(--fg)'}, sym), el('span',{}, 'klik untuk pakai'))));
+    }
+    info.textContent = total
+      ? total + ' hasil di ' + daftarBursa.length + ' bursa — klik untuk memakai'
+      : '"' + teks + '" tidak ada di bursa mana pun yang didukung';
+    if (!total) hasil.append(el('div',{class:'empty',style:'padding:10px'},
+      'Tidak ketemu di Binance, Bitget, OKX, Bybit, maupun Indodax. '
+      + 'Coba nama lain, atau tekan Enter untuk memakai simbol yang kamu ketik apa adanya.'));
+  }
+
+  const bangunDef = () => {
+    const b = BURSA[B()];
+    const sym = tokenPick.simbol;
+    const jns = tokenPick.jenis, jml = tokenPick.jumlah;
+    const tf = b.tf[tokenPick.tf] ?? Object.values(b.tf)[0];
+    const w = Object.assign({type:jns, title: String(sym).toLowerCase(),
+                             maxPoints:jml, format:'compact', w:2},
+                            (jns==='chart' && b.wLine) ? b.wLine : b.w);
+    return {def:{type:'http', url:b.url(sym, tf, jml), intervalSec:300}, w, simbol:sym};
+  };
+
+  /** Ambil sekali lewat HP dan laporkan apa yang benar-benar didapat, sebelum dipasang. */
+  async function cekSekarang() {
+    if (!tokenPick.simbol) return toast('belum ada simbol dipilih');
+    const {def, w, simbol: sym} = bangunDef();
+    hasilCek.style.display = 'block';
+    hasilCek.textContent = 'mencoba ' + sym + ' di ' + BURSA[B()].nama + '…';
+    try {
+      const r = await (await fetch('/probe'+q(), {method:'POST', body: JSON.stringify(def)})).json();
+      if (!r.ok) { hasilCek.textContent = '⚠ gagal: ' + r.error + '\n' + def.url; return; }
+      let v = r.value;
+      for (const k of String(w.path||'').split('.').filter(Boolean)) v = v?.[k];
+      let n = 0, terakhir = null;
+      if (Array.isArray(v)) {
+        n = v.length;
+        const e = v[w.reverse ? 0 : v.length-1];
+        terakhir = Array.isArray(e) ? e[(w.ohlc||[1,2,3,4])[3]]
+                 : (e && typeof e === 'object' ? (e.close ?? e.Close) : e);
+      } else if (v && Array.isArray(v.close)) {
+        n = v.close.filter(x => x !== null).length;
+        terakhir = [...v.close].reverse().find(x => x !== null);
+      }
+      hasilCek.textContent = n
+        ? 'berhasil: ' + n + ' lilin, harga terakhir ' + terakhir + '\n' + def.url
+        : 'terhubung, tapi deret harga tidak ketemu di path "' + (w.path||'(akar)') + '"\n'
+          + JSON.stringify(r.value).slice(0, 220);
+    } catch (e) { hasilCek.textContent = '⚠ ' + e.message; }
+  }
+
+  tBox.append(el('div',{class:'grid2'},
+    fSelect('Bursa', bursa, v=>{
+        tokenPick = {bursa:v, simbol:BURSA[v].contoh, tf:Object.keys(BURSA[v].tf)[0], jenis, jumlah};
+        bangun();
+      }, Object.entries(BURSA).map(([k,v])=>[k, v.nama])),
+    el('div',{class:'f'}, el('label',{},'Cari token'), cari)));
+  tBox.append(hasil);
+  tBox.append(el('div',{class:'row',style:'margin:10px 0 4px'},
+    el('span',{style:'font-size:12.5px;color:var(--dim)'},'Terpilih:'), terpilih));
+  tBox.append(el('div',{class:'grid3'},
+    fSelect('Interval', tfLabel, v=>{ tfLabel = tokenPick.tf = v; },
+      Object.keys(BURSA[bursa].tf).map(k=>[k,k])),
+    fSelect('Tampilan', jenis, v=>{ jenis = tokenPick.jenis = v; },
+      [['candle','Candlestick'],['chart','Garis']]),
+    fNum('Jumlah lilin/titik', jumlah, v=>{ jumlah = tokenPick.jumlah = v||40; })));
+  tBox.append(el('div',{class:'row',style:'margin-top:4px'},
+    el('button',{onclick:cekSekarang},'Cek dulu'),
+    el('button',{class:'ghost',onclick:cariSemua},'Cari di semua bursa'),
+    el('button',{class:'primary',onclick:()=>{
+      if (!tokenPick.simbol) return toast('belum ada simbol dipilih');
+      const {def, w, simbol: sym} = bangunDef();
+      if (onApply) onApply({def, w, simbol: sym});
+      else addSource(String(sym).toLowerCase().replace(/[^a-z0-9]/g,''), def, w);
+    }}, labelTombol)));
+  tBox.append(info);
+  tBox.append(hasilCek);
+  muatSimbol().then(cariSekarang);
+  return tBox;
+}
+
+function chartPane() {
+  const wrap = el('div');
+  wrap.append(tokenPickerCard());
+  return wrap;
+}
+
+function rawPane() {
+  const ta = el('textarea',{id:'raw',spellcheck:'false'}, JSON.stringify(cfg,null,2));
+  return el('div',{class:'card'}, el('h2',{},'JSON mentah'),
+    el('div',{class:'sub'},'Semua tab lain sebenarnya menulis file ini. Pakai kalau butuh sesuatu yang belum ada tombolnya.'),
+    ta,
+    el('div',{class:'row',style:'margin-top:10px'},
+      el('button',{class:'primary',onclick:()=>{
+        try { snapshot(); cfg = JSON.parse(stripComments(ta.value)); changed(); status('JSON diterapkan','ok'); }
+        catch(e){ status('JSON salah: '+e.message,'err'); }
+      }},'Terapkan JSON')));
+}
+
+// ------------------------------------------------------- command palette ----
+/**
+ * Satu kotak cari untuk semua: tab, halaman, widget, sumber data, dan perintah.
+ * Dibuat karena pertanyaan yang paling sering muncul saat memakai halaman ini adalah
+ * "yang ini settingnya di mana?" — menu bertingkat tidak pernah menjawab itu dengan cepat.
+ */
+function kumpulkanPerintah() {
+  const out = [];
+  const T = {layar:'Layar', katalog:'Katalog', chart:'Chart token', notif:'Notifikasi',
+             data:'Sumber data', umum:'Umum', json:'JSON'};
+  for (const [id, nama] of Object.entries(T))
+    out.push({k:'Tab', t:nama, h:'buka tab', run:()=>{ tab=id; render(); }});
+
+  (cfg.pages||[]).forEach((pg,i) => {
+    out.push({k:'Halaman', t:pg.name || ('halaman '+(i+1)),
+              h:(pg.widgets||[]).length+' widget', run:()=>{ tab='layar'; page=i; sel=-1; render(); }});
+    (pg.widgets||[]).forEach((w,j) => out.push({
+      k:'Widget', t:(w.title || w.type) + '  ·  ' + (pg.name||''),
+      h:w.type, run:()=>{ tab='layar'; page=i; sel=j; render(); }}));
+  });
+
+  for (const [id, def] of Object.entries(cfg.sources||{})) {
+    const st = live[id]||{};
+    out.push({k:'Sumber', t:id, h: st.error ? '⚠ '+String(st.error).slice(0,40) : (def.type||''),
+              run:()=>{ tab='data'; render(); setTimeout(()=>sourceDialog(id), 60); }});
+  }
+
+  const kirim = async (m) => {
+    const r = await (await fetch('/display'+q(), {method:'POST', body:JSON.stringify({mode:m})})).json();
+    displayInfo = r.display || displayInfo; toast(r.msg || 'terkirim');
+  };
+  out.push({k:'Aksi', t:'Simpan ke HP', h:'⌘S', run:save});
+  out.push({k:'Aksi', t:'Refresh semua data', h:'tarik ulang sumber',
+            run:()=>fetch('/refresh'+q(),{method:'POST'}).then(()=>toast('data di-refresh'))});
+  out.push({k:'Aksi', t:'Tampilkan di cover screen', h:'lempar dashboard',
+            run:()=>fetch('/relaunch'+q(),{method:'POST'}).then(()=>toast('dilempar ke cover screen'))});
+  out.push({k:'Aksi', t:'Muat ulang halaman ini', h:'ambil versi terbaru', run:()=>location.reload()});
+  out.push({k:'Aksi', t:'Pintasan keyboard', h:'daftar tombol', run:bantuanPintasan});
+  out.push({k:'Layar', t:'Keluar dari dashboard', h:'beri cover screen ke SamSprung',
+    run: async ()=>{ const r = await (await fetch('/exit'+q(),{method:'POST',
+      body:JSON.stringify({minutes:0})})).json(); toast(r.msg||'keluar'); }});
+  out.push({k:'Layar', t:'Jeda dashboard 10 menit', h:'kembali otomatis',
+    run: async ()=>{ const r = await (await fetch('/exit'+q(),{method:'POST',
+      body:JSON.stringify({minutes:10})})).json(); toast(r.msg||'dijeda'); }});
+  out.push({k:'Aksi', t:'Lihat log aplikasi', h:'200 baris terakhir', run: async ()=>{
+    const teks = await (await fetch('/log.txt'+q())).text();
+    dialog('Log aplikasi', [el('div',{class:'out',style:'max-height:52vh'}, teks || '(kosong)')], []);
+  }});
+  [['cover','Layar: belakang saja'],['main','Layar: depan saja'],['both','Layar: keduanya hidup'],
+   ['auto','Layar: ikuti engsel'],['on','Layar: nyalakan'],['off','Layar: matikan']]
+    .forEach(([m,t]) => out.push({k:'Layar', t, h:'mode HP', run:()=>kirim(m)}));
+  [0,90,180,270].forEach(deg => out.push({k:'Layar', t:'Rotasi '+deg+'°', h:'putar tampilan',
+    run:()=>{ snapshot(); cfg.rotate=deg; changed(); }}));
+  return out;
+}
+
+function bantuanPintasan() {
+  const baris = [['⌘K / Ctrl+K','buka pencarian & perintah'],
+                 ['⌘S / Ctrl+S','simpan config ke HP'],
+                 ['⌘Z / Ctrl+Z','urungkan perubahan terakhir'],
+                 ['Esc','tutup dialog'],
+                 ['↑ ↓ lalu Enter','pilih di daftar pencarian'],
+                 ['Klik kotak preview','atur widget itu'],
+                 ['Seret antar kotak','tukar posisi widget']];
+  const t = el('table',{style:'min-width:0'}, el('tr',{}, el('th',{},'Tombol'), el('th',{},'Fungsi')));
+  baris.forEach(([k,v]) => t.append(el('tr',{}, el('td',{class:'mono'},k), el('td',{},v))));
+  dialog('Pintasan keyboard', [t], []);
+}
+
+function commandPalette() {
+  const semua = kumpulkanPerintah();
+  let hasil = semua, idx = 0;
+  const list = el('div',{style:'max-height:52vh;overflow:auto;margin-top:10px'});
+  const input = el('input',{placeholder:'cari tab, halaman, widget, sumber, perintah…',
+                            'aria-label':'Cari perintah', autocomplete:'off'});
+
+  const gambar = () => {
+    list.innerHTML = '';
+    if (!hasil.length) { list.append(el('div',{class:'empty',style:'padding:12px'},'tidak ada yang cocok')); return; }
+    hasil.slice(0,40).forEach((it,i) => list.append(el('div',{
+      class:'cmdrow', role:'option', 'aria-selected': String(i===idx),
+      onclick:()=>{ $('#dlg').close(); it.run(); }},
+      el('span',{class:'k'}, it.k), el('span',{class:'t'}, it.t), el('span',{class:'h'}, it.h||''))));
+    const aktif = list.children[idx]; if (aktif) aktif.scrollIntoView({block:'nearest'});
+  };
+  const saring = () => {
+    const qy = input.value.trim().toLowerCase();
+    hasil = !qy ? semua : semua
+      .map(it => { const s=(it.t+' '+it.k+' '+(it.h||'')).toLowerCase();
+                   return {it, skor: s.startsWith(qy) ? 0 : s.includes(qy) ? 1 : 2}; })
+      .filter(x => x.skor < 2).sort((a,b)=>a.skor-b.skor).map(x=>x.it);
+    idx = 0; gambar();
+  };
+  input.addEventListener('input', saring);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); idx = Math.min(idx+1, Math.min(hasil.length,40)-1); gambar(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); idx = Math.max(idx-1, 0); gambar(); }
+    else if (e.key === 'Enter') { e.preventDefault(); const it = hasil[idx];
+      if (it) { $('#dlg').close(); it.run(); } }
+  });
+  gambar();
+  dialog('Cari & perintah', [input, list], []);
+  setTimeout(()=>input.focus(), 40);
+}
+
+// --------------------------------------------------------------- dialog ----
+function dialog(title, bodyNodes, buttons) {
+  $('#dlgTitle').textContent = title;
+  const b = $('#dlgBody'); b.innerHTML=''; bodyNodes.forEach(n=>b.append(n));
+  const f = $('#dlgFoot'); f.innerHTML='';
+  f.append(el('button',{class:'ghost',onclick:()=>$('#dlg').close()},'Tutup'));
+  buttons.forEach(([label,fn,cls]) => f.append(el('button',{class:cls||'',onclick:fn},label)));
+  $('#dlg').showModal();
+}
+
+// ----------------------------------------------------------------- init ----
+$('#nav').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  tab = t.dataset.tab; render();
+});
+$('#save').addEventListener('click', save);
+$('#undo').addEventListener('click', undo);
+$('#cari').addEventListener('click', commandPalette);
+document.addEventListener('keydown', e => {
+  if ((e.metaKey||e.ctrlKey) && (e.key==='k'||e.key==='K')) { e.preventDefault(); commandPalette(); }
+  if ((e.metaKey||e.ctrlKey) && e.key==='s') { e.preventDefault(); save(); }
+  if ((e.metaKey||e.ctrlKey) && e.key==='z') { e.preventDefault(); undo(); }
+});
+
+(async function boot(){
+  await loadSkins();
+  // kembali ke tempat terakhir setelah muat ulang — halaman ini sering di-reload saat menata dashboard
+  try {
+    const simpan = JSON.parse(localStorage.getItem('flipdash.ui') || '{}');
+    if (simpan.tab && TITLES[simpan.tab]) tab = simpan.tab;
+    if (Number.isInteger(simpan.page)) page = simpan.page;
+  } catch (e) {}
+  const want = new URLSearchParams(location.search).get('tab');   // deep link: ?tab=katalog
+  if (want && TITLES[want]) tab = want;
+  await loadLive();
+  await loadConfig();
+  render();
+  setInterval(async () => { await loadLive(); if (tab==='layar') drawScreen(); else if (tab==='data') render(); }, 5000);
+  setInterval(() => { if (tab==='layar') drawScreen(); }, 1000);
+})();
+</script>
+</body>
+</html>
