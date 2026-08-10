@@ -118,6 +118,9 @@ class ConfigServer(private val ctx: Context, private val port: Int) {
                 out.put("root", Shell.rootAvailable ?: JSONObject.NULL)
                 out.put("configPath", Cfg.file(ctx).absolutePath)
                 out.put("screen", JSONObject().put("cornerRadius", Screen.lastRadius))
+                // halaman yang sedang tampil — satu-satunya cara memastikan halaman mati
+                // benar-benar dilewati tanpa harus melihat layarnya
+                out.put("page", DashActivity.instance?.view?.pageIndex ?: -1)
                 out.put("display", Displays.asJson())
                 // penanda versi: halaman setting yang terbuka sejak sebelum update bisa tahu
                 out.put("build", runCatching {

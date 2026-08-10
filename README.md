@@ -146,7 +146,7 @@ the same network.
 
 | Tab | What's in it |
 |---|---|
-| **Layar** (Screen) | A 512×260 preview that draws exactly what the phone draws. Click a cell to configure that widget; click a dashed cell to add one; drag to swap positions |
+| **Layar** (Screen) | A 512×260 preview that draws exactly what the phone draws. Click a cell to configure that widget; click a dashed cell to add one; drag to swap positions. The page list in the sidebar reorders by dragging, and each page has an on/off switch |
 | **Katalog** (Catalog) | Every sensor and metric **actually detected on the phone**, each with its current reading, plus ready-made service presets |
 | **Chart token** (Token charts) | Search 6 exchanges for a token or stock, test it, then install it |
 | **Notifikasi** (Notifications) | ntfy.sh subscriptions: topic list, sound, vibration, popup duration |
@@ -184,8 +184,9 @@ out of date" banner appears.
   "sources": {                       // where the numbers come from
     "batt": { "type": "device", "metric": "battery", "intervalSec": 10 }
   },
-  "pages": [                         // pages rotate automatically
+  "pages": [                         // pages rotate automatically, in this order
     { "name": "system", "cols": 3, "rows": 2,
+      "disabled": false,             // true = keep the page but skip it on the phone
       "widgets": [                   // how the numbers are drawn
         { "type": "gauge", "title": "battery", "source": "batt", "path": "level", "unit": "%" }
       ] }
@@ -456,8 +457,15 @@ widgets fed by it are dimmed, their titles turn yellow, and a yellow dot appears
 value is still shown. Shift the threshold with `"staleFactor"` (0.5–10). Sources that genuinely error out
 get a red dot instead.
 
-**Empty pages are skipped** during automatic rotation, so the cover screen never shows a blank screen for
-a full cycle; they're marked "kosong" (empty) in the page list.
+**Pages: order, and on/off.** Rotation follows the order of the `pages` array; drag a page by its handle
+in the sidebar to move it (or focus the handle and press ↑/↓). Each page also has a switch. Turning one
+off sets `"disabled": true`, which keeps the page — you can still open and edit it in the settings page —
+while the phone skips it entirely: it's dropped from auto-rotation, from left/right taps, and from the
+page dots in the status bar. **Empty pages are skipped the same way**, since both would otherwise leave
+the cover screen blank for a full cycle; the page list marks them "kosong" (empty).
+
+An explicit `POST /page` still jumps to a disabled page, since that's a direct request — it just won't
+survive the next rotation tick. If every page ends up off, the screen says so rather than going blank.
 
 **A widget that doesn't fit isn't drawn at all** — the grid layout skips it silently. The settings page
 handles this for you (growing the row count or creating a new page), but if you write config by hand,
@@ -504,7 +512,7 @@ Environment variables: `FLIPDASH_SERIAL` (adb serial), `FLIPDASH_HOST`, `FLIPDAS
 |---|---|
 | `GET /` | the settings page |
 | `GET/POST /config.json` | read / write config (POST rejects malformed JSON and stale versions) |
-| `GET /state.json` | every source value + data age + errors + display info + build id |
+| `GET /state.json` | every source value + data age + errors + display info + current page index + build id |
 | `GET /catalog.json` | detected sensors (with live readings) + phone metrics + root status |
 | `GET /palettes.json` | the palette & style list |
 | `POST /probe` | run one source definition once (used by the "test first" button) |

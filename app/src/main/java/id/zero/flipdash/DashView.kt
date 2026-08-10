@@ -43,14 +43,7 @@ class DashView(context: Context) : View(context) {
         if (autoRotate && !nightMode && pages.size > 1 && rotateSec > 0 &&
             now - lastPageSwitch >= rotateSec * 1000L
         ) {
-            // Halaman tanpa widget hanya menampilkan layar hampa selama satu putaran penuh,
-            // jadi dilewati — termasuk kalau halaman yang sedang tampil dikosongkan.
-            var next = pageIndex
-            for (i in 1..pages.size) {
-                val cand = (pageIndex + i) % pages.size
-                if ((pages[cand].optJSONArray("widgets")?.length() ?: 0) > 0) { next = cand; break }
-            }
-            pageIndex = next
+            pageIndex = langkah(pages, 1)
             lastPageSwitch = now
         }
         val shiftSec = Cfg.json.optInt("burnInShiftSec", 90)
@@ -61,6 +54,34 @@ class DashView(context: Context) : View(context) {
         invalidate()
     }
 
+    /**
+     * Halaman dilewati kalau dimatikan lewat halaman setting, atau kalau tidak punya widget:
+     * keduanya sama-sama cuma menyisakan layar hampa selama satu putaran penuh.
+     */
+    private fun tampil(p: JSONObject): Boolean =
+        !p.optBoolean("disabled", false) && (p.optJSONArray("widgets")?.length() ?: 0) > 0
+
+    /** Halaman tampil berikutnya ke arah [arah]; tetap di tempat kalau tidak ada kandidat. */
+    private fun langkah(pages: List<JSONObject>, arah: Int): Int {
+        for (i in 1..pages.size) {
+            val cand = ((pageIndex + arah * i) % pages.size + pages.size) % pages.size
+            if (tampil(pages[cand])) return cand
+        }
+        return pageIndex
+    }
+
+    /** Tap kiri/kanan: ikut melewati halaman mati, supaya "mati" berarti benar-benar hilang. */
+    fun step(arah: Int) {
+        val pages = Cfg.pages()
+        if (pages.isEmpty()) return
+        val next = langkah(pages, arah)
+        if (next == pageIndex) return
+        pageIndex = next
+        lastPageSwitch = SystemClock.elapsedRealtime()
+        flash(pages[pageIndex].optString("name", "hal ${pageIndex + 1}"))
+    }
+
+    /** Lompatan langsung (endpoint /page) dihormati apa adanya, termasuk ke halaman mati. */
     fun goTo(index: Int) {
         val pages = Cfg.pages()
         if (pages.isEmpty()) return
@@ -117,13 +138,23 @@ class DashView(context: Context) : View(context) {
             return
         }
         if (pageIndex >= pages.size) pageIndex = 0
+        val terlihat = pages.indices.filter { tampil(pages[it]) }
+        // Kalau semua halaman dimatikan/kosong, layar hitam tanpa keterangan bikin bingung.
+        if (terlihat.isEmpty() && pages.any { it.optBoolean("disabled", false) }) {
+            dc.text("semua halaman mati", vw / 2f, vh / 2f, dc.sp(14f), Cfg.color("warn"),
+                Paint.Align.CENTER, dc.strong)
+            dc.text("hidupkan lewat http://<ip>:${Cfg.json.optInt("configPort", 8099)}", vw / 2f,
+                vh / 2f + dc.sp(15f), dc.sp(9f), Cfg.color("dim"), Paint.Align.CENTER)
+            canvas.restore()
+            return
+        }
         val page = pages[pageIndex]
 
         // isi digeser masuk sesuai lengkungan sudut
         val pad = Screen.safeInset(this, dc.sp(4f))
         var top = pad
         if (Cfg.json.optBoolean("showBar", true)) {
-            top = drawBar(dc, page, pages.size, pad)
+            top = drawBar(dc, page, terlihat, pad)
         }
         drawGrid(dc, page, RectF(pad, top, vw - pad, vh - pad))
 
@@ -282,7 +313,7 @@ class DashView(context: Context) : View(context) {
         dc.text(time, x, y, dc.sp(22f), Cfg.color("dim"), Paint.Align.CENTER, dc.strong, alpha = 120)
     }
 
-    private fun drawBar(dc: Dc, page: JSONObject, pageCount: Int, pad: Float): Float {
+    private fun drawBar(dc: Dc, page: JSONObject, terlihat: List<Int>, pad: Float): Float {
         val h = dc.sp(13f)
         // teks bar menempel tepi; di layar membulat ia harus ikut masuk
         val name = page.optString("name", "hal ${pageIndex + 1}").uppercase(Locale.getDefault())
@@ -304,11 +335,11 @@ class DashView(context: Context) : View(context) {
         }
         right -= dc.text(clock, right, pad + dc.sp(9f), dc.sp(10f), Cfg.color("fg"), Paint.Align.RIGHT, dc.strong) + dc.sp(8f)
 
-        if (pageCount > 1) {
+        if (terlihat.size > 1) {
             val r = dc.sp(1.6f)
             val gap = dc.sp(6f)
-            var x = right - (pageCount - 1) * gap
-            for (i in 0 until pageCount) {
+            var x = right - (terlihat.size - 1) * gap
+            for (i in terlihat) {
                 dc.dot(x, pad + dc.sp(6f), r, if (i == pageIndex) Cfg.color("accent") else Cfg.color("line"))
                 x += gap
             }
@@ -393,8 +424,8 @@ class DashView(context: Context) : View(context) {
                 }
                 val x = lx
                 when {
-                    x < 0.3f -> goTo(pageIndex - 1)
-                    x > 0.7f -> goTo(pageIndex + 1)
+                    x < 0.3f -> step(-1)
+                    x > 0.7f -> step(1)
                     else -> {
                         autoRotate = !autoRotate
                         flash(if (autoRotate) "auto" else "pause")

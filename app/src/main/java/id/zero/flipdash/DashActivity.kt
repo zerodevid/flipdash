@@ -12,7 +12,8 @@ import java.util.Calendar
 
 class DashActivity : Activity() {
 
-    private lateinit var view: DashView
+    lateinit var view: DashView
+        private set
     private val ui = Handler(Looper.getMainLooper())
     private var ticking = false
 

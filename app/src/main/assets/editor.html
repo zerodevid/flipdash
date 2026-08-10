@@ -64,11 +64,40 @@ body{margin:0;color:var(--fg);font:15px/1.55 'Fira Sans',ui-sans-serif,system-ui
 .sidehead{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);
           margin:0 var(--s2) var(--s2);font-weight:600}
 .pagelist{display:flex;flex-direction:column;gap:2px}
-.pagelist button{display:flex;justify-content:space-between;gap:var(--s2);border:0;background:transparent;
-                 color:var(--muted);padding:8px 11px;border-radius:var(--r1);font-size:13.5px;
-                 text-align:left;font-family:inherit;cursor:pointer;transition:background var(--t)}
-.pagelist button:hover{background:rgba(148,163,184,.08);color:var(--fg)}
-.pagelist button.on{background:var(--card-2);color:var(--fg)}
+.pagerow{display:flex;align-items:center;border-radius:var(--r1);
+         transition:background var(--t),opacity var(--t)}
+.pagerow:hover{background:rgba(148,163,184,.08)}
+.pagerow.on{background:var(--card-2)}
+.pagerow.on .pname{color:var(--fg)}
+/* halaman mati tetap bisa dibuka & disunting, cuma tidak ikut tampil di HP */
+.pagerow.off .pname{opacity:.5}
+.pagerow.off .pname>span:first-child{text-decoration:line-through;text-decoration-color:var(--dim)}
+.pagerow.drag{opacity:.45;background:var(--card-2)}
+.pname{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:var(--s2);
+       border:0;background:transparent;color:var(--muted);padding:9px 2px 9px 0;font-size:13.5px;
+       text-align:left;font-family:inherit;cursor:pointer}
+.pname>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grip,.ptog{border:0;background:transparent;cursor:pointer;color:var(--dim);
+            display:flex;align-items:center;justify-content:center;border-radius:7px;
+            transition:color var(--t),background var(--t)}
+.grip{padding:10px 7px 10px 9px;cursor:grab;touch-action:none}
+.grip:active{cursor:grabbing}
+.grip svg{width:13px;height:16px}
+.grip:hover,.ptog:hover{color:var(--fg);background:rgba(148,163,184,.14)}
+.grip:focus-visible,.ptog:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+.ptog{padding:9px 8px 9px 6px}
+.ptog i{display:block;width:26px;height:15px;border-radius:8px;background:var(--line-strong);
+        position:relative;transition:background var(--t)}
+.ptog i::after{content:'';position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;
+               background:var(--bg);transition:transform var(--t)}
+.ptog.on i{background:var(--good)}
+.ptog.on i::after{transform:translateX(11px)}
+.pagenew{display:block;width:100%;border:0;background:transparent;color:var(--muted);
+         padding:9px 11px;border-radius:var(--r1);font-size:13.5px;text-align:left;
+         font-family:inherit;cursor:pointer;transition:background var(--t)}
+.pagenew:hover{background:rgba(148,163,184,.08);color:var(--fg)}
+.chip.off{opacity:.5}
+.chip.off span{text-decoration:line-through}
 .sidestat{flex:0 0 auto;padding:var(--s3);background:var(--card);border:1px solid var(--line);
           border-radius:var(--r2);font-size:12.5px;color:var(--muted);line-height:1.6}
 
@@ -844,9 +873,10 @@ function drawBar(g, p, th, pad, VW) {
     right -= text(g, Math.round(b)+'%', right, 13, 10, col, 'right') + 6;
   }
   right -= text(g, clockStr(cfg.barClock), right, 13, 10, th.fg, 'right', 700) + 8;
-  const n = cfg.pages.length;
-  if (n > 1) { let x = right-(n-1)*6;
-    for (let i=0;i<n;i++){ SK.dot(g, x, 10, 1.6, i===page?th.accent:th.line); x+=6; } }
+  // cermin dari DashView: titik halaman hanya mewakili halaman yang benar-benar tampil di HP
+  const terlihat = cfg.pages.map((p,i)=>i).filter(i => tampilKah(cfg.pages[i]));
+  if (terlihat.length > 1) { let x = right-(terlihat.length-1)*6;
+    for (const i of terlihat){ SK.dot(g, x, 10, 1.6, i===page?th.accent:th.line); x+=6; } }
   return pad + 13;
 }
 function drawGrid(g, p, th, ax, ay, aw, ah) {
@@ -882,6 +912,9 @@ function drawGrid(g, p, th, ax, ay, aw, ah) {
     cells.push({i:-1,x,y,w:cw,h:ch});
   }
 }
+/** Cermin tampil() di DashView.kt — halaman mati atau kosong dilewati HP. */
+function tampilKah(p) { return !p.disabled && ((p.widgets||[]).length > 0); }
+
 /** Cermin isStale() di Widgets.kt — sumber yang lama tak terbarui ditandai. */
 function basiKah(id) {
   const st = live[id]; if (!st || st.error) return false;
@@ -1208,21 +1241,132 @@ function updateSehat() {
   b.onclick = () => { tab = 'data'; render(); };
 }
 
+const IKON_GRIP = '<svg viewBox="0 0 10 16" fill="currentColor" aria-hidden="true">'
+  + '<circle cx="2.5" cy="3" r="1.35"/><circle cx="7.5" cy="3" r="1.35"/>'
+  + '<circle cx="2.5" cy="8" r="1.35"/><circle cx="7.5" cy="8" r="1.35"/>'
+  + '<circle cx="2.5" cy="13" r="1.35"/><circle cx="7.5" cy="13" r="1.35"/></svg>';
+
+/**
+ * Daftar halaman di sidebar: bisa diurutkan (seret pegangan atau ↑/↓ saat pegangan difokus)
+ * dan tiap halaman punya saklar hidup/mati. Halaman mati tetap bisa dibuka dan disunting di
+ * sini — yang berubah cuma HP melewatinya, sama seperti perlakuan halaman kosong.
+ */
+function pageList() {
+  const wrap = el('div',{});
+  const list = el('div',{class:'pagelist', role:'list'});
+
+  cfg.pages.forEach((p,i) => {
+    const jml = (p.widgets||[]).length;
+    const mati = !!p.disabled;
+    const nama = p.name || ('halaman '+(i+1));
+    const row = el('div',{class:'pagerow'+(i===page?' on':'')+(mati?' off':''),
+      role:'listitem', 'data-i':i});
+
+    const grip = el('button',{class:'grip', type:'button', html:IKON_GRIP,
+      title:'Seret untuk mengurutkan — atau tekan ↑/↓',
+      'aria-label':'Urutkan halaman '+nama});
+    pasangGeser(grip, list, i);
+
+    const buka = el('button',{class:'pname', type:'button',
+      title: mati ? 'Halaman ini dimatikan — tidak tampil di HP'
+                  : (jml ? '' : 'Halaman kosong — dilewati saat berpindah otomatis'),
+      onclick:()=>{ page=i; sel=-1; render(); }},
+      el('span',{}, nama),
+      el('span',{class:'pill'+(jml?'':' warn')}, jml ? String(jml) : 'kosong'));
+
+    const tog = el('button',{class:'ptog'+(mati?'':' on'), type:'button',
+      'aria-pressed': String(!mati),
+      'aria-label': (mati?'Hidupkan':'Matikan')+' halaman '+nama,
+      title: mati ? 'Dimatikan — klik untuk menampilkannya lagi di HP'
+                  : 'Aktif — klik untuk melewatinya di HP',
+      onclick:()=>{
+        snapshot();
+        if (mati) delete p.disabled; else p.disabled = true;
+        changed();
+        toast('halaman "'+nama+'" '+(mati?'dihidupkan':'dimatikan'), true);
+      }}, el('i',{}));
+
+    row.append(grip, buka, tog);
+    list.append(row);
+  });
+
+  wrap.append(list, el('button',{class:'pagenew', onclick:addPage},'+ halaman baru'));
+  return wrap;
+}
+
+/** Pindah satu halaman ke posisi lain, sambil menjaga halaman mana yang sedang dibuka. */
+function pindahHalaman(dari, ke, fokusGrip) {
+  if (ke < 0 || ke >= cfg.pages.length || ke === dari) return;
+  snapshot();
+  const [p] = cfg.pages.splice(dari, 1);
+  cfg.pages.splice(ke, 0, p);
+  if (page === dari) page = ke;
+  else if (page > dari && page <= ke) page--;
+  else if (page < dari && page >= ke) page++;
+  changed();
+  if (fokusGrip) requestAnimationFrame(() => {
+    const g = document.querySelector('.pagerow[data-i="'+ke+'"] .grip');
+    if (g) g.focus();
+  });
+}
+
+/**
+ * Seret untuk mengurutkan. Barisnya dipindah langsung di DOM selama menyeret — memanggil
+ * render() di tengah jalan akan membuang elemen yang sedang dipegang — dan model baru
+ * ditulis sekali saat dilepas.
+ */
+function pasangGeser(grip, list, i) {
+  grip.addEventListener('keydown', ev => {
+    const d = ev.key === 'ArrowUp' ? -1 : ev.key === 'ArrowDown' ? 1 : 0;
+    if (!d) return;
+    ev.preventDefault();
+    pindahHalaman(i, i + d, true);
+  });
+
+  grip.addEventListener('pointerdown', ev => {
+    if (ev.button) return;
+    ev.preventDefault();
+    const row = grip.closest('.pagerow');
+    const mulaiY = ev.clientY;
+    let bergerak = false;
+    row.classList.add('drag');
+    grip.setPointerCapture(ev.pointerId);
+
+    const geser = e => {
+      if (!bergerak && Math.abs(e.clientY - mulaiY) < 4) return;
+      bergerak = true;
+      const lain = [...list.querySelectorAll('.pagerow')].filter(r => r !== row);
+      const atas = lain.find(r => {
+        const b = r.getBoundingClientRect();
+        return e.clientY < b.top + b.height / 2;
+      });
+      if (atas) list.insertBefore(row, atas); else list.append(row);
+    };
+    const lepas = () => {
+      document.removeEventListener('pointermove', geser);
+      document.removeEventListener('pointerup', lepas);
+      document.removeEventListener('pointercancel', lepas);
+      row.classList.remove('drag');
+      const urut = [...list.querySelectorAll('.pagerow')].map(r => +r.dataset.i);
+      if (!bergerak || urut.every((v,k) => v === k)) { render(); return; }
+      snapshot();
+      const dibuka = cfg.pages[page];
+      cfg.pages = urut.map(k => cfg.pages[k]);
+      page = cfg.pages.indexOf(dibuka);
+      changed();
+      toast('urutan halaman diubah', true);
+    };
+    document.addEventListener('pointermove', geser);
+    document.addEventListener('pointerup', lepas);
+    document.addEventListener('pointercancel', lepas);
+  });
+}
+
 function renderSidebar() {
   const box = $('#sidepages'); box.innerHTML = '';
   if (tab === 'layar') {
     box.append(el('div',{class:'sidehead'},'Halaman'));
-    const list = el('div',{class:'pagelist'});
-    cfg.pages.forEach((p,i)=>{
-      const jml = (p.widgets||[]).length;
-      list.append(el('button',{class:i===page?'on':'',
-        title: jml ? '' : 'halaman kosong — dilewati saat berpindah otomatis',
-        onclick:()=>{page=i;sel=-1;render();}},
-        el('span',{},p.name||('halaman '+(i+1))),
-        el('span',{class:'pill'+(jml?'':' warn')}, jml ? String(jml) : 'kosong')));
-    });
-    list.append(el('button',{onclick:addPage},'+ halaman baru'));
-    box.append(list);
+    box.append(pageList());
   }
   const ids = Object.keys(cfg.sources||{});
   const err = ids.filter(i => (live[i]||{}).error).length;
@@ -1249,13 +1393,19 @@ function stagePane() {
   });
   cv.addEventListener('pointerleave', () => { if (hoverCell !== null) { hoverCell = null; drawScreen(); } });
   const chips = el('div',{class:'pagechips'});
-  cfg.pages.forEach((p,i)=> chips.append(el('button',{class:'chip'+(i===page?' on':''),
-    onclick:()=>{ page=i; sel=-1; render(); }}, p.name || ('halaman '+(i+1)))));
+  cfg.pages.forEach((p,i)=> chips.append(el('button',{
+    class:'chip'+(i===page?' on':'')+(p.disabled?' off':''),
+    title: p.disabled ? 'halaman dimatikan — tidak tampil di HP' : '',
+    onclick:()=>{ page=i; sel=-1; render(); }},
+    el('span',{}, p.name || ('halaman '+(i+1))))));
   chips.append(el('button',{class:'chip',onclick:addPage},'+ halaman'));
   return el('div',{class:'card'},
     el('h2',{},'Tampilan cover screen'),
     el('div',{class:'sub'},'Ukuran asli 512×260 — persis seperti yang muncul di HP.'),
     chips, cv,
+    p0.disabled ? el('div',{class:'hint', style:'color:var(--warn)'},
+      'Halaman ini dimatikan — masih bisa disunting di sini, tapi HP melewatinya. '
+      + 'Hidupkan lewat saklar di daftar halaman.') : null,
     el('div',{class:'hint'},'Klik kotak untuk mengatur · kotak putus-putus untuk menambah · seret untuk tukar posisi'),
     textSizeRow(),
     el('div',{class:'row',style:'margin-top:11px'},
