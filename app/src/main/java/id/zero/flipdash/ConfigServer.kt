@@ -78,8 +78,9 @@ class ConfigServer(private val ctx: Context, private val port: Int) {
         } else ""
 
         // Static assets carry no config and are needed before the page can ask for a token —
-        // the browser fetches the icons before the page can attach a token, so they stay public.
-        val publicAsset = path.startsWith("/fonts/") ||
+        // gating them only breaks fonts and translations on a token-protected phone.
+        // The browser fetches the icons before the page can attach a token, so they stay public.
+        val publicAsset = path.startsWith("/fonts/") || path == "/i18n.js" ||
             path == "/icon.svg" || path == "/icon-180.png"
         val token = Cfg.json.optString("configToken")
         if (token.isNotEmpty() && !publicAsset && param(query, "t") != token) {
@@ -89,6 +90,11 @@ class ConfigServer(private val ctx: Context, private val port: Int) {
         when {
             path == "/" || path == "/index.html" ->
                 respond(c, 200, "text/html; charset=utf-8", asset("editor.html"))
+
+            // The dictionaries live in their own asset: adding a language means editing
+            // one file, and the settings page falls back to Indonesian if it fails to load.
+            path == "/i18n.js" ->
+                respond(c, 200, "application/javascript; charset=utf-8", asset("i18n.js"))
 
             path == "/config.json" && method == "GET" ->
                 respond(c, 200, "text/plain; charset=utf-8", Cfg.file(ctx).readText(),

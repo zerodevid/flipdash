@@ -30,10 +30,12 @@ object Fmt {
 
     fun duration(sec: Long): String {
         val d = sec / 86400; val h = (sec % 86400) / 3600; val m = (sec % 3600) / 60
+        // satuannya ikut bahasa: hari/jam/menit vs day/hour/minute
+        val uD = I18n.t("@unit:h"); val uH = I18n.t("@unit:j"); val uM = I18n.t("@unit:m")
         return when {
-            d > 0 -> "${d}h ${h}j"
-            h > 0 -> "${h}j ${m}m"
-            else -> "${m}m"
+            d > 0 -> "$d$uD $h$uH"
+            h > 0 -> "$h$uH $m$uM"
+            else -> "$m$uM"
         }
     }
 

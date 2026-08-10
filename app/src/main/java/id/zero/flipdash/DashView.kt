@@ -11,7 +11,6 @@ import android.view.View
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 class DashView(context: Context) : View(context) {
 
@@ -78,7 +77,7 @@ class DashView(context: Context) : View(context) {
         if (next == pageIndex) return
         pageIndex = next
         lastPageSwitch = SystemClock.elapsedRealtime()
-        flash(pages[pageIndex].optString("name", "hal ${pageIndex + 1}"))
+        flash(pages[pageIndex].optString("name", I18n.t("hal {n}", "n" to (pageIndex + 1))))
     }
 
     /** Lompatan langsung (endpoint /page) dihormati apa adanya, termasuk ke halaman mati. */
@@ -87,7 +86,7 @@ class DashView(context: Context) : View(context) {
         if (pages.isEmpty()) return
         pageIndex = ((index % pages.size) + pages.size) % pages.size
         lastPageSwitch = SystemClock.elapsedRealtime()
-        flash(pages[pageIndex].optString("name", "hal ${pageIndex + 1}"))
+        flash(pages[pageIndex].optString("name", I18n.t("hal {n}", "n" to (pageIndex + 1))))
     }
 
     fun resetPage() { pageIndex = 0; lastPageSwitch = SystemClock.elapsedRealtime() }
@@ -131,8 +130,8 @@ class DashView(context: Context) : View(context) {
 
         val pages = Cfg.pages()
         if (pages.isEmpty()) {
-            dc.text("config kosong", vw / 2f, vh / 2f, dc.sp(16f), Cfg.color("warn"), Paint.Align.CENTER, dc.strong)
-            dc.text("buka http://<ip>:${Cfg.json.optInt("configPort", 8099)}", vw / 2f,
+            dc.text(I18n.t("config kosong"), vw / 2f, vh / 2f, dc.sp(16f), Cfg.color("warn"), Paint.Align.CENTER, dc.strong)
+            dc.text(I18n.t("buka http://<ip>:{port}", "port" to Cfg.json.optInt("configPort", 8099)), vw / 2f,
                 vh / 2f + dc.sp(16f), dc.sp(10f), Cfg.color("dim"), Paint.Align.CENTER)
             canvas.restore()
             return
@@ -141,9 +140,9 @@ class DashView(context: Context) : View(context) {
         val terlihat = pages.indices.filter { tampil(pages[it]) }
         // Kalau semua halaman dimatikan/kosong, layar hitam tanpa keterangan bikin bingung.
         if (terlihat.isEmpty() && pages.any { it.optBoolean("disabled", false) }) {
-            dc.text("semua halaman mati", vw / 2f, vh / 2f, dc.sp(14f), Cfg.color("warn"),
+            dc.text(I18n.t("semua halaman mati"), vw / 2f, vh / 2f, dc.sp(14f), Cfg.color("warn"),
                 Paint.Align.CENTER, dc.strong)
-            dc.text("hidupkan lewat http://<ip>:${Cfg.json.optInt("configPort", 8099)}", vw / 2f,
+            dc.text(I18n.t("hidupkan lewat http://<ip>:{port}", "port" to Cfg.json.optInt("configPort", 8099)), vw / 2f,
                 vh / 2f + dc.sp(15f), dc.sp(9f), Cfg.color("dim"), Paint.Align.CENTER)
             canvas.restore()
             return
@@ -175,11 +174,12 @@ class DashView(context: Context) : View(context) {
         canvas.restore()
     }
 
-    private val menuItems = listOf(
-        "keluar" to "Keluar (beri layar ke SamSprung)",
-        "jeda10" to "Jeda 10 menit",
-        "refresh" to "Refresh data sekarang",
-        "batal" to "Batal"
+    /** Dibaca ulang tiap kali menu digambar supaya ganti bahasa langsung terlihat. */
+    private fun menuItems() = listOf(
+        "keluar" to I18n.t("Keluar (beri layar ke SamSprung)"),
+        "jeda10" to I18n.t("Jeda 10 menit"),
+        "refresh" to I18n.t("Refresh data sekarang"),
+        "batal" to I18n.t("Batal")
     )
 
     /**
@@ -194,13 +194,14 @@ class DashView(context: Context) : View(context) {
         Skin.panel(dc, box)
 
         val judul = dc.sp(10f)
-        dc.textFit("MENU  ·  tap salah satu", box.left + dc.sp(8f), box.top + dc.sp(13f), judul,
+        dc.textFit(I18n.t("MENU  ·  tap salah satu"), box.left + dc.sp(8f), box.top + dc.sp(13f), judul,
             box.width() - dc.sp(16f), Cfg.color("dim"))
 
         menuRects.clear()
+        val items = menuItems()
         val atas = box.top + dc.sp(20f)
-        val tinggi = (box.bottom - atas - dc.sp(4f)) / menuItems.size
-        menuItems.forEachIndexed { i, (kunci, teks) ->
+        val tinggi = (box.bottom - atas - dc.sp(4f)) / items.size
+        items.forEachIndexed { i, (kunci, teks) ->
             val r = RectF(box.left + dc.sp(6f), atas + tinggi * i,
                           box.right - dc.sp(6f), atas + tinggi * (i + 1) - dc.sp(2f))
             val warna = when (kunci) {
@@ -243,8 +244,8 @@ class DashView(context: Context) : View(context) {
         dc.canvas.drawRoundRect(box, dc.sp(8f), dc.sp(8f), dc.p)
 
         val (kiri, kanan) = alarmButtons()
-        val jam = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
-        val label = a.optString("label").ifEmpty { "alarm" }
+        val jam = SimpleDateFormat("HH:mm", I18n.locale()).format(Date())
+        val label = a.optString("label").ifEmpty { I18n.t("alarm") }
 
         val isi = RectF(box.left + dc.sp(6f), box.top + dc.sp(4f), box.right - dc.sp(6f), kiri.top - dc.sp(4f))
         val labelH = dc.sp(13f)
@@ -253,12 +254,12 @@ class DashView(context: Context) : View(context) {
         dc.text(jam, isi.centerX(),
             dc.baselineFor(jam, size, dc.strong, isi.top + (isi.height() - labelH) / 2),
             size, warna, Paint.Align.CENTER, dc.strong)
-        dc.textFit(label.uppercase(Locale.getDefault()), isi.centerX(), isi.bottom, dc.sp(12f),
+        dc.textFit(label.uppercase(I18n.locale()), isi.centerX(), isi.bottom, dc.sp(12f),
             isi.width(), Cfg.color("fg"), Paint.Align.CENTER, dc.strong)
 
         val menit = a.optInt("snoozeMin", 5).coerceIn(1, 60)
-        tombolAlarm(dc, kiri, "TUNDA " + menit + "m", Cfg.color("dim"))
-        tombolAlarm(dc, kanan, "MATIKAN", warna)
+        tombolAlarm(dc, kiri, I18n.t("TUNDA {n}m", "n" to menit), Cfg.color("dim"))
+        tombolAlarm(dc, kanan, I18n.t("MATIKAN"), warna)
     }
 
     private fun tombolAlarm(dc: Dc, r: RectF, teks: String, warna: Int) {
@@ -293,9 +294,9 @@ class DashView(context: Context) : View(context) {
 
         // baris kecil di atas: asal pesan dan cara menutup
         val head = (if (m.tags.isNotEmpty()) "${m.tags} · " else "") + m.topic
-        dc.textFit(head.uppercase(Locale.getDefault()), ix, box.top + dc.sp(13f), dc.sp(10f),
+        dc.textFit(head.uppercase(I18n.locale()), ix, box.top + dc.sp(13f), dc.sp(10f),
             iw * 0.7f, accent)
-        dc.textFit("tap = tutup", box.right - dc.sp(8f), box.top + dc.sp(13f), dc.sp(9f),
+        dc.textFit(I18n.t("tap = tutup"), box.right - dc.sp(8f), box.top + dc.sp(13f), dc.sp(9f),
             iw * 0.28f, Cfg.color("dim"), Paint.Align.RIGHT)
 
         val avail = RectF(ix, box.top + dc.sp(20f), box.right - dc.sp(8f), box.bottom - dc.sp(6f))
@@ -359,7 +360,7 @@ class DashView(context: Context) : View(context) {
     }
 
     private fun drawNight(dc: Dc) {
-        val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        val time = SimpleDateFormat("HH:mm", I18n.locale()).format(Date())
         // Dim, small and re-positioned each shift: the screen may sit like this for hours.
         val x = vw * (0.25f + 0.5f * (shiftIndex / 7f))
         val y = vh * (0.35f + 0.3f * ((shiftIndex * 3 % 8) / 7f))
@@ -369,10 +370,10 @@ class DashView(context: Context) : View(context) {
     private fun drawBar(dc: Dc, page: JSONObject, terlihat: List<Int>, pad: Float): Float {
         val h = dc.sp(13f)
         // teks bar menempel tepi; di layar membulat ia harus ikut masuk
-        val name = page.optString("name", "hal ${pageIndex + 1}").uppercase(Locale.getDefault())
+        val name = page.optString("name", I18n.t("hal {n}", "n" to (pageIndex + 1))).uppercase(I18n.locale())
         dc.text(name, pad, pad + dc.sp(9f), dc.sp(10f), Cfg.color("accent"), spacing = 0.1f)
 
-        val clock = SimpleDateFormat(Cfg.json.optString("barClock", "HH:mm"), Locale.getDefault()).format(Date())
+        val clock = SimpleDateFormat(Cfg.json.optString("barClock", "HH:mm"), I18n.locale()).format(Date())
         var right = vw - pad
         val batt = Store.num("batt.level")
         if (batt != null) {

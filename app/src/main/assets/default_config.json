@@ -18,6 +18,9 @@
   // di luar jam ini layar meredup jadi jam kecil ("mode": "off" = biarkan layar mati)
   "schedule": { "from": "05:30", "to": "23:59", "mode": "dim" },
 
+  // bahasa teks di layar & halaman setting: id | en (lihat assets/i18n.js)
+  "lang": "id",
+
   // gaya: modern | pixel | terminal | minimal · palet: lihat /palettes.json
   "textScale": 1.15,          // ukuran teks kecil; atur lewat slider di tab Umum
   "style": "modern",

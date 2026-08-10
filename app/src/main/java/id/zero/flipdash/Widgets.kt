@@ -7,7 +7,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 object Widgets {
 
@@ -94,7 +93,7 @@ object Widgets {
         val cornerW = if (corner == null) 0f else dc.measure(corner, ts, dc.label) + dc.sp(5f)
         if (title.isNotEmpty()) {
             dc.text(
-                ellipsize(dc, title.uppercase(Locale.getDefault()), inner.width() - cornerW, ts, dc.label),
+                ellipsize(dc, title.uppercase(I18n.locale()), inner.width() - cornerW, ts, dc.label),
                 inner.left, inner.top + ts, ts, titleColor, spacing = Skin.titleSpacing()
             )
             top = inner.top + ts + dc.sp(3f)
@@ -304,7 +303,7 @@ object Widgets {
     private fun drawChart(dc: Dc, r: RectF, w: JSONObject) {
         val data = series(w)
         if (data.size < 2) {
-            dc.text("menunggu data…", r.left, r.top + dc.sp(11f), dc.sp(10f), Cfg.color("dim"))
+            dc.text(I18n.t("menunggu data…"), r.left, r.top + dc.sp(11f), dc.sp(10f), Cfg.color("dim"))
             return
         }
         val last = data.last().toDouble()
@@ -426,7 +425,7 @@ object Widgets {
     private fun drawCandle(dc: Dc, r: RectF, w: JSONObject) {
         val cs = candles(w)
         if (cs.size < 2) {
-            dc.text("menunggu data…", r.left, r.top + dc.sp(11f), dc.sp(10f), Cfg.color("dim"))
+            dc.text(I18n.t("menunggu data…"), r.left, r.top + dc.sp(11f), dc.sp(10f), Cfg.color("dim"))
             return
         }
         val last = cs.last().c.toDouble()
@@ -477,9 +476,9 @@ object Widgets {
         val m = Ntfy.latest
         if (m == null) {
             val st = (Store.resolve("ntfy.status") as? String) ?: "mati"
-            dc.textFit("belum ada pesan", r.left, r.top + dc.sp(12f), dc.sp(11f), r.width(),
+            dc.textFit(I18n.t("belum ada pesan"), r.left, r.top + dc.sp(12f), dc.sp(11f), r.width(),
                 Cfg.color("dim"))
-            dc.textFit(st, r.left, r.bottom - dc.sp(1f), dc.sp(9f), r.width(), Cfg.color("dim"))
+            dc.textFit(I18n.status(st), r.left, r.bottom - dc.sp(1f), dc.sp(9f), r.width(), Cfg.color("dim"))
             return
         }
         val accent = when {
@@ -612,12 +611,12 @@ object Widgets {
         val n = Alarms.next()
         val subH = dc.sp(12.5f)
         if (n == null) {
-            dc.textFit("tidak ada alarm", r.centerX(), r.centerY(), dc.sp(11f), r.width(),
+            dc.textFit(I18n.t("tidak ada alarm"), r.centerX(), r.centerY(), dc.sp(11f), r.width(),
                 Cfg.color("dim"), Paint.Align.CENTER)
             return
         }
         val (a, at) = n
-        val jam = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(at))
+        val jam = SimpleDateFormat("HH:mm", I18n.locale()).format(Date(at))
         val size = dc.fitBox(jam, r.width(), (r.height() - subH) * 0.72f,
             (r.height() - subH) * 1.3f, dc.sp(10f), dc.strong)
         dc.text(jam, r.centerX(),
@@ -626,7 +625,7 @@ object Widgets {
 
         val tunda = Alarms.snoozedUntil(a.optString("id"))
         val sub = when {
-            tunda != null -> "ditunda"
+            tunda != null -> I18n.t("ditunda")
             else -> a.optString("label").ifEmpty { hariRingkas(a) }
         }
         dc.textFit(sub, r.centerX(), r.bottom - dc.sp(1f), dc.sp(10f), r.width(),
@@ -637,7 +636,7 @@ object Widgets {
     private fun drawAlarmList(dc: Dc, r: RectF, w: JSONObject) {
         val semua = Alarms.all()
         if (semua.isEmpty()) {
-            dc.textFit("tidak ada alarm", r.centerX(), r.centerY(), dc.sp(11f), r.width(),
+            dc.textFit(I18n.t("tidak ada alarm"), r.centerX(), r.centerY(), dc.sp(11f), r.width(),
                 Cfg.color("dim"), Paint.Align.CENTER)
             return
         }
@@ -646,7 +645,7 @@ object Widgets {
             .take(maks)
         val rowH = Math.min(dc.sp(15f), r.height() / urut.size.coerceAtLeast(1))
         val size = Math.min(dc.sp(12f), rowH * 0.85f)
-        val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
+        val fmt = SimpleDateFormat("HH:mm", I18n.locale())
         urut.forEachIndexed { i, a ->
             val y = r.top + rowH * (i + 1) - rowH * 0.2f
             val mati = !a.optBoolean("enabled", true)
@@ -658,7 +657,7 @@ object Widgets {
             }
             val jam = a.optString("time").ifEmpty { Alarms.nextFire(a)?.let { fmt.format(Date(it)) } ?: "--:--" }
             dc.textFit(jam, r.left, y, size, r.width() * 0.40f, warnaJam, Paint.Align.LEFT, dc.strong)
-            val ket = if (tunda != null) "ditunda"
+            val ket = if (tunda != null) I18n.t("ditunda")
                       else a.optString("label").ifEmpty { hariRingkas(a) }
             dc.textFit(ket, r.right, y, size * 0.86f, r.width() * 0.58f,
                 Cfg.color(if (mati) "line" else "dim"), Paint.Align.RIGHT)
@@ -668,20 +667,20 @@ object Widgets {
     private val namaHari = listOf("sen", "sel", "rab", "kam", "jum", "sab", "min")
 
     fun hariRingkas(a: JSONObject): String {
-        val d = a.optJSONArray("days") ?: return "tiap hari"
-        if (d.length() == 0 || d.length() == 7) return "tiap hari"
+        val d = a.optJSONArray("days") ?: return I18n.t("tiap hari")
+        if (d.length() == 0 || d.length() == 7) return I18n.t("tiap hari")
         val set = (0 until d.length()).map { d.optInt(it) }.sorted()
-        if (set == listOf(1, 2, 3, 4, 5)) return "hari kerja"
-        if (set == listOf(6, 7)) return "akhir pekan"
-        return set.joinToString(" ") { namaHari.getOrElse(it - 1) { "?" } }
+        if (set == listOf(1, 2, 3, 4, 5)) return I18n.t("hari kerja")
+        if (set == listOf(6, 7)) return I18n.t("akhir pekan")
+        return set.joinToString(" ") { I18n.t("@day:" + namaHari.getOrElse(it - 1) { "?" }) }
     }
 
     private fun drawClock(dc: Dc, r: RectF, w: JSONObject) {
         val now = Date()
-        val time = SimpleDateFormat(w.optString("format").ifEmpty { "HH:mm" }, Locale.getDefault()).format(now)
+        val time = SimpleDateFormat(w.optString("format").ifEmpty { "HH:mm" }, I18n.locale()).format(now)
         val sub = w.optString("sub").ifEmpty { "EEE, d MMM" }
         val subText = if (sub.contains("{")) template(sub)
-        else SimpleDateFormat(sub, Locale.getDefault()).format(now)
+        else SimpleDateFormat(sub, I18n.locale()).format(now)
 
         val subH = dc.sp(12.5f)
         val size = dc.fitBox(time, r.width(), (r.height() - subH) * 0.72f,
