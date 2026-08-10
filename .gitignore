@@ -1,4 +1,4 @@
-# --- build ---
+# --- build output ---
 build/
 app/build/
 .gradle/
@@ -7,23 +7,23 @@ app/build/
 *.aab
 captures/
 
-# --- lingkungan lokal (berisi path & SDK mesin sendiri) ---
+# --- local environment (machine-specific paths and SDK location) ---
 local.properties
 .fdrc
 
-# --- config hidup dari HP ---
-# `./fd config get` menaruh salinan config asli di sini. Isinya pribadi:
-# topic ntfy, koordinat, token layanan. Contoh yang aman ada di
+# --- the live config pulled off the phone ---
+# `./fd config get` drops a copy of the real config here. It is personal:
+# ntfy topics, coordinates, service credentials. A safe example lives in
 # app/src/main/assets/default_config.json
 config.json
 *.webloc
 
-# --- kunci penandatanganan ---
+# --- signing keys ---
 *.jks
 *.keystore
 keystore.properties
 
-# --- editor & OS ---
+# --- editors & OS ---
 .idea/
 *.iml
 .DS_Store

@@ -1,4 +1,8 @@
-"""Tiruan minimal protokol ntfy: GET /<topic>/json streaming + POST /<topic> untuk publish."""
+"""A minimal ntfy protocol stand-in: streaming GET /<topic>/json + POST /<topic> to publish.
+
+Useful for exercising FlipDash's notification support without spending ntfy.sh's daily
+publish quota. Point "ntfy.server" in the config at http://<your-ip>:8790.
+"""
 import json, time, threading, queue
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 

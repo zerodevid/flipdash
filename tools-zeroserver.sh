@@ -1,9 +1,9 @@
 #!/system/bin/sh
-# Pengambil metrik zeroserver untuk FlipDash.
-# node_exporter hanya memberi penghitung kumulatif untuk CPU, jadi diambil dua kali
-# lalu dibagi selisih waktu server sendiri (bukan asumsi "sleep 1 = 1 detik").
+# node_exporter metrics collector for FlipDash.
+# node_exporter only exposes cumulative counters for CPU, so it is scraped twice and the
+# delta divided by the server's own clock delta (never assuming "sleep 1 == 1 second").
 #
-# Ganti alamat di bawah dengan node_exporter servermu sendiri, atau lewat argumen:
+# Pass your own node_exporter address as an argument:
 #   sh zeroserver.sh http://10.0.0.5:9100/metrics
 U="${1:-http://NODE-EXPORTER-HOST:9100/metrics}"
 A=$(curl -s --max-time 6 "$U") || exit 1

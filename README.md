@@ -1,204 +1,211 @@
 # FlipDash
 
-Dashboard always-on untuk **cover screen Samsung Galaxy Z Flip 3** — menyulap HP yang layar utamanya
-rusak menjadi monitor kecil 1,9" yang menyala terus: sensor HP, kondisi server, harga token, cuaca,
-sampai notifikasi masuk.
+An always-on dashboard for the **Samsung Galaxy Z Flip 3 cover screen** — it turns a phone with a dead
+main display into a 1.9" monitor that never sleeps: phone sensors, server health, token prices, weather,
+and incoming notifications.
 
-Semuanya diatur dari browser di komputer lain; layar kecilnya sendiri tidak perlu dipakai menata apa pun.
+Everything is configured from a browser on another machine; you never have to arrange anything on the
+tiny screen itself.
 
 ```
 ┌─────────────────────────────────────────────────────┐
 │ SISTEM                          ▪▫▫   20:24    74%  │
 │ ┌──────────┐ ┌──────────┐ ┌──────────┐              │
-│ │  20:24   │ │   CPU    │ │  BATRE   │   512 × 260  │
-│ │ Min, 9 A │ │   ◜32◝   │ │   ◜74◝   │   piksel     │
+│ │  20:24   │ │   CPU    │ │  BATTERY │   512 × 260  │
+│ │ Sun, 9 A │ │   ◜32◝   │ │   ◜74◝   │   pixels     │
 │ ├──────────┤ ├──────────┤ ├──────────┤              │
-│ │ RAM 72%  │ │ DOWNLOAD │ │ SUHU CPU │              │
+│ │ RAM 72%  │ │ DOWNLOAD │ │ CPU TEMP │              │
 │ │ ▓▓▓▓▓░░  │ │  36k  ╱╲ │ │  62.4°C  │              │
 │ └──────────┘ └──────────┘ └──────────┘              │
 └─────────────────────────────────────────────────────┘
 ```
 
----
-
-## Daftar isi
-
-[Kenapa ada](#kenapa-ada) · [Contoh pemakaian](#contoh-pemakaian) · [Cara kerjanya](#cara-kerjanya) ·
-[Persyaratan](#persyaratan) · [Pasang dari nol](#pasang-dari-nol) · [Halaman setting](#halaman-setting) ·
-[Konsep](#konsep-sumber--widget--halaman) · [Sumber data](#referensi-sumber-data) ·
-[Widget](#referensi-widget) · [Tema](#tema-gaya--palet) · [Chart token](#chart-token--pasar) ·
-[ntfy.sh](#notifikasi-ntfysh) · [Mode layar](#mode-layar--rotasi) ·
-[Keluar & berbagi layar](#keluar--berbagi-layar-dengan-samsprung) · [Monitor server lain](#monitor-server-lain) ·
-[Perilaku penting](#perilaku-yang-perlu-diketahui) · [Skrip `fd`](#skrip-fd) · [Endpoint](#endpoint-http) ·
-[Struktur kode](#struktur-kode) · [Pengembangan](#pengembangan) · [Catatan HP ini](#catatan-operasional-hp-ini) ·
-[Keamanan](#keamanan) · [Lisensi](#lisensi)
+> **Note on language.** This README is in English, but the on-device settings page ships in Indonesian —
+> its tab names appear below as `Layar` (Screen), `Katalog` (Catalog), `Sumber data` (Data sources),
+> `Umum` (General), and so on. Everything is documented here in English regardless.
 
 ---
 
-## Kenapa ada
+## Contents
 
-Layar utama Z Flip 3 ini rusak; yang tersisa cuma cover screen 1,9". HP-nya sendiri masih sehat —
-Snapdragon 888, di-root, dan sudah dipakai sebagai server kecil (AdGuard Home, Uptime Kuma, Tailscale
-exit node). Daripada jadi barang mati, layar kecil itu dijadikan **monitor yang menyala terus**.
+[Why it exists](#why-it-exists) · [Use cases](#use-cases) · [How it works](#how-it-works) ·
+[Requirements](#requirements) · [Install from scratch](#install-from-scratch) ·
+[The settings page](#the-settings-page) · [Concepts](#concepts-source--widget--page) ·
+[Data sources](#data-source-reference) · [Widgets](#widget-reference) · [Themes](#themes-style--palette) ·
+[Token charts](#token--market-charts) · [ntfy.sh](#ntfysh-notifications) ·
+[Screen modes](#screen-modes--rotation) · [Exit & screen sharing](#exit--sharing-the-screen-with-samsprung) ·
+[Monitoring other servers](#monitoring-other-servers) · [Behaviour worth knowing](#behaviour-worth-knowing) ·
+[The `fd` script](#the-fd-script) · [HTTP endpoints](#http-endpoints) · [Code layout](#code-layout) ·
+[Development](#development) · [Device-specific notes](#device-specific-notes) · [Security](#security) ·
+[License](#license)
 
-Tiga konsekuensi yang menentukan seluruh desainnya:
+---
 
-- **Tanpa dependency.** `Canvas` + `org.json` + `HttpURLConnection` saja — tanpa AndroidX/Compose.
-  APK ±2,9 MB dan prosesnya ringan, karena harus hidup 24 jam.
-- **Semua pengaturan lewat jaringan.** Layar 1,9" tidak mungkin dipakai menyusun tata letak, jadi
-  HP melayani sendiri halaman setting lengkap di port 8099.
-- **Layar itu satu-satunya.** Hal penting (keluar dari dashboard, ganti halaman, refresh) tetap harus
-  bisa dilakukan lewat sentuhan di layar kecil.
+## Why it exists
 
-## Contoh pemakaian
+This Z Flip 3's main screen is broken; all that's left is the 1.9" cover screen. The phone itself is
+perfectly healthy — Snapdragon 888, rooted, and already earning its keep as a small server (AdGuard Home,
+Uptime Kuma, Tailscale exit node). Rather than let it die, that little screen became an **always-on
+monitor**.
 
-| Kebutuhan | Caranya |
+Three consequences shaped the entire design:
+
+- **No dependencies.** Just `Canvas`, `org.json` and `HttpURLConnection` — no AndroidX, no Compose. The
+  APK is ~2.9 MB and the process stays light, because it has to run 24 hours a day.
+- **All configuration happens over the network.** You cannot lay out a dashboard on a 1.9" screen, so the
+  phone serves its own full settings page on port 8099.
+- **That screen is the only one.** Anything essential — leaving the dashboard, changing pages, forcing a
+  refresh — still has to be reachable by touching the small screen.
+
+## Use cases
+
+| What you want | How |
 |---|---|
-| Monitor server di rumah | Sumber `shell`/`http` ke node_exporter — lihat [Monitor server lain](#monitor-server-lain) |
-| Jam + cuaca + suhu ruangan | Widget `clock` + sumber Open-Meteo + sensor `light`/`pressure` |
-| Papan harga kripto & saham | [Chart token](#chart-token--pasar): Binance, Indodax (IDR), Bitget, Bybit, OKX, Yahoo |
-| Status layanan up/down | Sumber `http` format `prom` ke Uptime Kuma + widget `status` |
-| Papan notifikasi | [ntfy.sh](#notifikasi-ntfysh) — pesan masuk berbunyi dan menimpa layar |
-| Kesehatan HP itu sendiri | Metrik bawaan: baterai, CPU, RAM, jaringan, penyimpanan, Wi-Fi, suhu SoC |
-| Apa pun yang punya API | Sumber `http` + path JSON, atau `shell` untuk yang butuh olahan |
+| Monitor a home server | A `shell`/`http` source against node_exporter — see [Monitoring other servers](#monitoring-other-servers) |
+| Clock + weather + room temperature | A `clock` widget, an Open-Meteo source, and the `light`/`pressure` sensors |
+| Crypto & stock ticker board | [Token charts](#token--market-charts): Binance, Indodax (IDR), Bitget, Bybit, OKX, Yahoo |
+| Service up/down board | An `http` source in `prom` format against Uptime Kuma + the `status` widget |
+| A notification board | [ntfy.sh](#ntfysh-notifications) — messages chime and take over the screen |
+| The phone's own health | Built-in metrics: battery, CPU, RAM, network, storage, Wi-Fi, SoC temperature |
+| Anything with an API | An `http` source plus a JSON path, or `shell` when the data needs massaging |
 
-## Cara kerjanya
+## How it works
 
 ```
-┌── HP (Galaxy Z Flip 3) ──────────────────────────────────┐
+┌── Phone (Galaxy Z Flip 3) ───────────────────────────────┐
 │                                                           │
-│  DashService ── Engine ── sumber data ──► Store           │
+│  DashService ── Engine ── data sources ──► Store          │
 │  (foreground)     │       (http/shell/                    │
 │   wakelock        │        device/sensor)                 │
 │   watchdog        ▼                                       │
 │      │       DashActivity ── DashView ──► cover screen    │
 │      │        (display 1)     (Canvas)                    │
 │      │                                                    │
-│  ConfigServer :8099 ◄────────── browser di komputer lain  │
-│   (halaman setting + API)                                 │
+│  ConfigServer :8099 ◄────────── browser on another machine│
+│   (settings page + API)                                   │
 └───────────────────────────────────────────────────────────┘
 ```
 
-Satu file JSON jadi sumber kebenaran. Halaman setting hanya menulis file itu; HP memantau perubahannya
-dan menggambar ulang tanpa restart.
+A single JSON file is the source of truth. The settings page only ever writes that file; the phone watches
+it for changes and redraws without restarting.
 
-## Persyaratan
+## Requirements
 
-**Di HP**
+**On the phone**
 
-- Galaxy Z Flip 3 (atau perangkat lipat lain yang cover screen-nya display 1)
-- Android 12+ (`minSdk 31`); diuji di Android 15 / One UI 7
-- **Root (Magisk)** — dipakai untuk menaruh aplikasi di display 1, mengganti mode layar, dan membaca
-  beberapa berkas sysfs. Tanpa root, dashboard tidak bisa mengklaim cover screen.
-- adb aktif (USB atau nirkabel)
+- A Galaxy Z Flip 3 (or another foldable whose cover screen is display 1)
+- Android 12+ (`minSdk 31`); tested on Android 15 / One UI 7
+- **Root (Magisk)** — needed to place the app on display 1, switch screen modes, and read a few sysfs
+  files. Without root the dashboard cannot claim the cover screen at all.
+- adb enabled (USB or wireless)
 
-**Di komputer**
+**On your computer**
 
 - JDK 17
-- Android SDK (`compileSdk 35`, build-tools 35)
-- Gradle 8.14.5 · AGP 8.13.2 · Kotlin 2.2.0 — dipanggil lewat wrapper, terunduh otomatis
+- The Android SDK (`compileSdk 35`, build-tools 35)
+- Gradle 8.14.5 · AGP 8.13.2 · Kotlin 2.2.0 — invoked through the wrapper, downloaded automatically
 
-## Pasang dari nol
+## Install from scratch
 
 ```bash
 git clone <repo> flipdash && cd flipdash
-echo "sdk.dir=$HOME/Library/Android/sdk" > local.properties     # sesuaikan
-cp .fdrc.example .fdrc                     # isi serial adb & IP HP, atau biarkan kosong
-./fd deploy                                # build + install + jalankan di cover screen
-./fd ui                                    # buka halaman setting di browser
+echo "sdk.dir=$HOME/Library/Android/sdk" > local.properties     # adjust to taste
+cp .fdrc.example .fdrc                     # adb serial & phone IP, or leave both blank
+./fd deploy                                # build + install + launch on the cover screen
+./fd ui                                    # open the settings page in a browser
 ```
 
-`.fdrc` menyimpan setelan mesin sendiri dan tidak ikut masuk git. Boleh dikosongkan: kalau
-`FLIPDASH_SERIAL` kosong, skrip memakai satu-satunya perangkat adb yang tersambung, dan kalau
-`FLIPDASH_HOST` kosong, IP HP ditanyakan langsung ke HP-nya. Isi keduanya kalau ada beberapa perangkat
-tersambung atau HP diakses lewat VPN/tailnet. Nilai yang sama juga bisa dilempar sebagai environment
-variable biasa.
+`.fdrc` holds machine-specific settings and is never committed. Both values may be left blank: with an
+empty `FLIPDASH_SERIAL` the script uses the only connected adb device, and with an empty `FLIPDASH_HOST`
+it asks the phone for its own IP. Fill them in when several devices are attached, or when you reach the
+phone over a VPN/tailnet. The same values also work as plain environment variables.
 
-`./fd deploy` melakukan empat hal, tiga di antaranya penting dan mudah terlewat kalau dipasang manual:
+`./fd deploy` does four things, three of which are easy to miss if you install by hand:
 
 1. `./gradlew :app:assembleDebug`
-2. `adb install -r -g --user 0` — **`--user 0` wajib.** Tanpa itu APK ikut terpasang di user *Dual App*
-   (95) milik Samsung, dan salinan keduanya diam-diam ikut mengambil data serta memegang wakelock.
-   Skripnya juga menjalankan `pm uninstall --user 95` untuk berjaga.
-3. Pre-grant root di `magisk.db` (`policy=2, logging=0`) — **tanpa ini dialog izin Magisk muncul di layar
-   utama yang rusak** dan `su` menggantung selamanya. `logging=0` karena helper pencatat log Magisk di
-   ROM ini crash tiap kali `su` dipanggil.
-4. `dumpsys deviceidle whitelist +id.zero.flipdash` supaya tidak dibunuh doze.
+2. `adb install -r -g --user 0` — **`--user 0` is mandatory.** Without it the APK also lands in Samsung's
+   *Dual App* user (95), and that second copy quietly polls for data and holds a wakelock of its own. The
+   script also runs `pm uninstall --user 95` as a safety net.
+3. Pre-granting root in `magisk.db` (`policy=2, logging=0`) — **without this the Magisk permission dialog
+   appears on the broken main screen** and `su` hangs forever. `logging=0` because Magisk's log helper
+   crashes on this ROM every time `su` is called.
+4. `dumpsys deviceidle whitelist +id.zero.flipdash` so doze doesn't kill it.
 
-**Autostart.** `"startOnBoot": true` memakai `BOOT_COMPLETED`, yang baru dikirim Android **setelah HP
-dibuka kuncinya** — aplikasi ini bukan `directBootAware` dan penyimpanannya masih terenkripsi sebelum
-itu. Kalau HP-mu punya auto-unlock, itu sudah cukup; kalau tidak, `./fd autostart install` memasang skrip
-Magisk `service.d` sebagai cadangan yang menunggu `RUNNING_UNLOCKED`.
+**Autostart.** `"startOnBoot": true` relies on `BOOT_COMPLETED`, which Android only sends **after the
+phone is unlocked** — this app is not `directBootAware` and its storage is still encrypted before that.
+If your phone auto-unlocks, that's enough; otherwise `./fd autostart install` drops in a Magisk
+`service.d` script that waits for `RUNNING_UNLOCKED` as a backstop.
 
-**Pintasan.** Di macOS, berkas `.webloc` berisi URL halaman setting bisa ditaruh di Desktop supaya
-tinggal dobel-klik.
+**Shortcut.** On macOS, a `.webloc` file pointing at the settings page can sit on your Desktop for
+one double-click access.
 
-## Halaman setting
+## The settings page
 
-Dilayani HP di `http://<ip-hp>:8099/` — bisa dibuka dari komputer, tablet, atau HP lain di jaringan yang
-sama.
+Served by the phone at `http://<phone-ip>:8099/` — open it from a computer, a tablet, or another phone on
+the same network.
 
-| Menu | Isinya |
+| Tab | What's in it |
 |---|---|
-| **Layar** | Pratinjau 512×260 yang menggambar persis seperti HP. Klik kotak → atur widget itu; kotak putus-putus → tambah; seret → tukar posisi |
-| **Katalog** | Semua sensor & metrik yang **benar-benar terdeteksi di HP**, lengkap dengan nilainya saat itu, plus preset layanan siap pasang |
-| **Chart token** | Cari token/saham di 6 bursa, cek dulu, lalu pasang |
-| **Notifikasi** | Langganan ntfy.sh: daftar topic, suara, getar, durasi popup |
-| **Sumber data** | Daftar seluruh sumber: lampu status, nilai terakhir, interval, tombol Ubah/Hapus/Coba lagi |
-| **Umum** | Mode layar HP, rotasi, terang layar, ukuran teks, jadwal malam, tema, sistem |
-| **JSON** | Mode ahli — semua tab lain sebenarnya menulis file ini |
+| **Layar** (Screen) | A 512×260 preview that draws exactly what the phone draws. Click a cell to configure that widget; click a dashed cell to add one; drag to swap positions |
+| **Katalog** (Catalog) | Every sensor and metric **actually detected on the phone**, each with its current reading, plus ready-made service presets |
+| **Chart token** (Token charts) | Search 6 exchanges for a token or stock, test it, then install it |
+| **Notifikasi** (Notifications) | ntfy.sh subscriptions: topic list, sound, vibration, popup duration |
+| **Sumber data** (Data sources) | Every source: status light, last value, interval, and Edit/Delete/Retry buttons |
+| **Umum** (General) | Phone screen mode, rotation, brightness, text size, night schedule, theme, system |
+| **JSON** | Expert mode — every other tab is really just writing this file |
 
-Tampilannya memakai sistem desain **dark console, data-dense**: latar slate-950 dengan permukaan berlapis,
-aksen biru untuk aksi dan kuning/hijau/merah khusus status, tipografi **Fira Sans + Fira Code** yang
-dibundel di APK (±64 KB) dan dilayani dari HP lewat `/fonts/` — jadi halaman ini tetap utuh tanpa
-internet. Ikon memakai SVG, bukan emoji.
+The interface uses a **dark console, data-dense** design system: a slate-950 background with layered
+surfaces, blue reserved for actions and yellow/green/red reserved for status, and **Fira Sans + Fira Code**
+typography bundled into the APK (~64 KB) and served from the phone under `/fonts/` — so the page looks
+right with no internet at all. Icons are SVG, never emoji.
 
-**Pintasan.** `⌘K` / `Ctrl+K` membuka **pencarian & perintah**: satu kotak untuk melompat ke tab mana pun,
-halaman, widget, sumber data, atau menjalankan perintah (ganti mode layar, rotasi, refresh, keluar, lihat
-log). `⌘S` simpan · `⌘Z` urungkan · `Esc` tutup dialog.
+**Shortcuts.** `⌘K` / `Ctrl+K` opens **search & commands**: one box to jump to any tab, page, widget or
+data source, or to run a command (change screen mode, rotate, refresh, exit, view the log). `⌘S` saves ·
+`⌘Z` undoes · `Esc` closes a dialog.
 
-Perubahan **terkirim otomatis** (±1 detik); bisa dimatikan lewat centang "kirim otomatis".
+Changes are **sent automatically** (~1 second); the "kirim otomatis" (auto-send) checkbox turns that off.
 
-**Menghapus bisa diurungkan.** Menghapus widget, halaman, atau sumber tidak memunculkan kotak konfirmasi
-— hasilnya langsung terjadi lalu muncul toast dengan tombol **Urungkan** selama 7 detik.
+**Deletions are undoable.** Deleting a widget, page or source doesn't raise a confirmation dialog — it
+just happens, and a toast with an **Urungkan** (Undo) button stays up for 7 seconds.
 
-**Kalau ada sumber gagal**, lencana merah muncul di kanan atas; klik untuk melompat ke tab Sumber data,
-tempat tiap baris error punya tombol **Coba lagi**. Log aplikasi ada di **Umum → Lihat log**.
+**When a source fails**, a red badge appears top-right; clicking it jumps to the Data sources tab, where
+every failing row has a **Coba lagi** (Retry) button. Application logs live under **Umum → Lihat log**.
 
-**Pengaman tabrakan.** Tiap tab memegang versi config (mtime file) dan mengirimkannya saat menyimpan.
-Kalau file di HP sudah berubah dari tempat lain, server menjawab **409** dan halaman menanyakan mau ambil
-dari HP atau menimpa — supaya tab lama yang masih terbuka tidak diam-diam mengembalikan config usang.
-Kalau APK di HP diperbarui sementara halaman terbuka, muncul banner "halaman ini versi lama".
+**Conflict protection.** Each tab holds a config version (the file's mtime) and sends it along when
+saving. If the file on the phone has changed from somewhere else, the server answers **409** and the page
+asks whether to pull from the phone or overwrite — so a stale tab left open in another window can't
+silently restore an old config. If the APK on the phone is updated while the page is open, a "this page is
+out of date" banner appears.
 
-## Konsep: sumber → widget → halaman
+## Concepts: source → widget → page
 
 ```jsonc
 {
-  "sources": {                       // dari mana angkanya diambil
+  "sources": {                       // where the numbers come from
     "batt": { "type": "device", "metric": "battery", "intervalSec": 10 }
   },
-  "pages": [                         // halaman berputar otomatis
-    { "name": "sistem", "cols": 3, "rows": 2,
-      "widgets": [                   // bagaimana angkanya digambar
-        { "type": "gauge", "title": "batre", "source": "batt", "path": "level", "unit": "%" }
+  "pages": [                         // pages rotate automatically
+    { "name": "system", "cols": 3, "rows": 2,
+      "widgets": [                   // how the numbers are drawn
+        { "type": "gauge", "title": "battery", "source": "batt", "path": "level", "unit": "%" }
       ] }
   ]
 }
 ```
 
-Config ada di `/sdcard/Android/data/id.zero.flipdash/files/config.json` dan hot-reload begitu berubah.
-Baris yang diawali `//` boleh dipakai sebagai komentar.
+The config lives at `/sdcard/Android/data/id.zero.flipdash/files/config.json` and hot-reloads the moment
+it changes. Lines starting with `//` are allowed as comments.
 
-Pengaturan tingkat atas:
+Top-level settings:
 
 ```jsonc
 {
   "brightness": 0.35,            // 0..1
-  "pageIntervalSec": 15,         // 0 = jangan berputar otomatis
-  "textScale": 1.15,             // 0,7–2,0 — ukuran teks kecil
+  "pageIntervalSec": 15,         // 0 = don't rotate pages
+  "textScale": 1.15,             // 0.7–2.0 — size of the small text
   "rotate": 0,                   // 0/90/180/270
   "burnInShiftSec": 90,
-  "cornerRadius": 16,            // kosongkan = deteksi otomatis
+  "cornerRadius": 16,            // omit to auto-detect
   "cornerClip": true,
   "schedule": { "from": "05:30", "to": "23:59", "mode": "dim" },   // dim | off
   "reclaim": true, "reclaimSec": 4,
@@ -209,218 +216,220 @@ Pengaturan tingkat atas:
 }
 ```
 
-## Referensi sumber data
+## Data source reference
 
-| type | Field | Hasil |
+| type | Fields | Yields |
 |---|---|---|
-| `device` | `metric` | objek angka dari HP itu sendiri |
+| `device` | `metric` | an object of numbers from the phone itself |
 | `sensor` | `sensor` | `{value, x, y, z, magnitude}` |
-| `http` | `url`, `method`, `headers`, `basicAuth`, `body`, `format`, `regex`, `timeoutSec` | JSON / teks |
-| `shell` | `cmd`, `root`, `format`, `timeoutSec` | stdout yang diparse |
-| `static` | `value` | apa adanya |
+| `http` | `url`, `method`, `headers`, `basicAuth`, `body`, `format`, `regex`, `timeoutSec` | JSON / text |
+| `shell` | `cmd`, `root`, `format`, `timeoutSec` | parsed stdout |
+| `static` | `value` | as-is |
 
-Semua sumber punya `intervalSec` dan `disabled`.
+Every source also takes `intervalSec` and `disabled`.
 
 **`device.metric`** — `battery` · `cpu` · `mem` · `net` · `storage` · `uptime` · `wifi` · `thermal`
 
 **`sensor.sensor`** — `light` · `proximity` · `pressure` · `humidity` · `ambient_temp` · `accelerometer` ·
-`gyroscope` · `magnetic` · `rotation` · `step_counter`. Tab Katalog hanya menampilkan yang benar-benar
-ada di perangkat, lengkap dengan pembacaan saat itu.
+`gyroscope` · `magnetic` · `rotation` · `step_counter`. The Catalog tab lists only the ones the device
+really has, each with its live reading.
 
-**`format`** — `json` (bawaan http) · `prom` (Prometheus: `/metrics` Uptime Kuma, node_exporter, AdGuard) ·
-`text` (bawaan shell) · `number` · `lines` · `kv`.
+**`format`** — `json` (http default) · `prom` (Prometheus: Uptime Kuma's `/metrics`, node_exporter,
+AdGuard) · `text` (shell default) · `number` · `lines` · `kv`.
 
-`prom` menghasilkan `{ "nama_metrik": [ { "<label>": "…", "value": 1.0 }, … ] }` — pas untuk widget
-`status`.
+`prom` yields `{ "metric_name": [ { "<label>": "…", "value": 1.0 }, … ] }` — a natural fit for the
+`status` widget.
 
-**URL berwaktu.** URL boleh memuat `{now}`, `{now_ms}`, `{now-48h}` (satuan `s`/`m`/`h`/`d`) yang diisi
-saat pengambilan data — dibutuhkan API seperti Indodax yang minta rentang waktu.
+**Time-aware URLs.** A URL may contain `{now}`, `{now_ms}` or `{now-48h}` (units `s`/`m`/`h`/`d`), filled
+in at fetch time — required by APIs like Indodax that demand an explicit time range.
 
-**Menemukan path.** Kolom "Data yang ditampilkan" membuka pemilih dengan pencarian, dikelompokkan per
-sumber, lengkap dengan nilai saat itu. Semua path juga bisa dilihat lewat `./fd state`.
+**Finding paths.** The "Data yang ditampilkan" (displayed data) field opens a searchable picker grouped by
+source, each entry showing its current value. Every path is also visible via `./fd state`.
 
-> Bentuk data `thermal`: pembacaan mentah tiap zona ada di bawah `zones` (`therm.zones.cpu-0-0-usr`);
-> akarnya cuma `tempC` (rata-rata), `maxC`, `zoneCount` — kalau tidak, satu sumber ini saja menyumbang
-> ~76 baris ke daftar path.
+> How `thermal` is shaped: per-zone raw readings sit under `zones` (`therm.zones.cpu-0-0-usr`), and only
+> `tempC` (the mean), `maxC` and `zoneCount` live at the root — otherwise this one source alone would
+> contribute ~76 rows to the path list.
 
-## Referensi widget
+## Widget reference
 
 `value` · `gauge` · `bar` · `spark` · `chart` · `candle` · `ntfy` · `status` · `list` · `text` · `clock` · `blank`
 
 ```jsonc
 { "type": "value", "title": "cpu",
-  "source": "cpu", "path": "usage",       // atau "value": "cpu.usage"
+  "source": "cpu", "path": "usage",       // or "value": "cpu.usage"
   "unit": "%", "decimals": 0,
   "format": "compact|bytes|duration|int",
   "scale": 1, "offset": 0,
-  "sub": "ram {mem.usedPct:0}%",           // template: {path:desimal} atau {path|format}
+  "sub": "ram {mem.usedPct:0}%",           // template: {path:decimals} or {path|format}
   "showSpark": true,
-  "w": 2, "h": 1, "col": 0, "row": 1,      // col/row opsional, bawaannya mengalir otomatis
+  "w": 2, "h": 1, "col": 0, "row": 1,      // col/row optional; widgets flow automatically
   "colorRules": [ { "gt": 85, "color": "bad" }, { "color": "accent" } ] }
 ```
 
-- **`gauge` / `bar`** menambah `min`, `max`.
-- **`spark`** menggambar riwayat yang dikumpulkan sejak app hidup (`points`).
-- **`chart`** menggambar deret harga dari API: `index` (kolom pada array-of-array), `field` (nama field
-  pada array-of-object), `maxPoints`, `reverse`, `showChange`, `timeframe`, `timePath`.
-- **`candle`** menggambar lilin OHLC: `ohlc` (bawaan `[1,2,3,4]`), `maxPoints`, `reverse`. Dua bentuk data
-  ditangani otomatis — array-of-array (klines) dan objek berisi empat array sejajar (Yahoo). Pakai `w: 2`.
-- **`status`** menambah `nameKey`, `valueKey`, `upWhen`, `cols`, `filterKey`.
-- **`list`** memakai `items: [{label, value, unit, decimals, format, colorRules}]`.
-- **`ntfy`** menampilkan pesan ntfy terakhir (`lines`).
-- **`text`** memakai `text` (boleh menyisipkan `{path}`), `size`, `align`.
-- **`clock`** memakai `format` dan `sub` (pola tanggal atau template `{…}`).
+- **`gauge` / `bar`** add `min` and `max`.
+- **`spark`** draws history collected since the app started (`points`).
+- **`chart`** draws a price series from an API: `index` (column, for array-of-array data), `field` (field
+  name, for array-of-object data), `maxPoints`, `reverse`, `showChange`, `timeframe`, `timePath`.
+- **`candle`** draws OHLC candles: `ohlc` (defaults to `[1,2,3,4]`), `maxPoints`, `reverse`. Two data
+  shapes are handled automatically — array-of-array (klines) and an object of four parallel arrays
+  (Yahoo). Use `w: 2`.
+- **`status`** adds `nameKey`, `valueKey`, `upWhen`, `cols`, `filterKey`.
+- **`list`** takes `items: [{label, value, unit, decimals, format, colorRules}]`.
+- **`ntfy`** shows the most recent ntfy message (`lines`).
+- **`text`** takes `text` (which may interpolate `{path}`), `size`, `align`.
+- **`clock`** takes `format` and `sub` (a date pattern or a `{…}` template).
 
-Chart dan candle menampilkan **timeframe** di kanan atas (mis. `1j × 40`), diturunkan dari timestamp
-datanya sendiri, bukan label yang ditulis manual.
+Charts and candles show their **timeframe** in the top-right corner (e.g. `1j × 40`), derived from the
+data's own timestamps rather than a hand-written label.
 
-## Tema: gaya + palet
+## Themes: style + palette
 
-Dua hal terpisah, bebas dicampur — di tab **Umum**:
+Two independent things you can freely mix, both under the **Umum** tab:
 
 ```jsonc
 "style": "modern",                 // modern | pixel | terminal | minimal
 "palette": "catppuccin-mocha",
-"theme": { "accent": "#FF00AA" }   // opsional, menimpa palet per warna
+"theme": { "accent": "#FF00AA" }   // optional per-colour override
 ```
 
-**Gaya** menentukan cara menggambar: `modern` (kotak bergradasi, garis melengkung, titik di ujung),
-`pixel` (siku, gauge 18 blok, bar chart retro, font Press Start 2P, anti-aliasing mati),
-`terminal` (bingkai sudut, garis pindai CRT, font VT323), `minimal` (datar, paling hemat).
+**Style** controls how things are drawn: `modern` (gradient cards, curved lines, end dots), `pixel`
+(hard corners, 18-block gauges, retro bar charts, Press Start 2P, anti-aliasing off), `terminal` (corner
+brackets, CRT scanlines, VT323), `minimal` (flat and cheapest to draw).
 
-**Palet (12)** memakai nilai resmi tema yang sudah matang: `midnight` · `catppuccin-mocha` ·
+**Palettes (12)** use the official values from well-established themes: `midnight` · `catppuccin-mocha` ·
 `tokyo-night` · `nord` · `dracula` · `gruvbox` · `rose-pine` · `everforest` · `solarized` ·
-`phosphor` (CRT hijau) · `amber` (CRT kuning) · `neon`. Daftarnya dilayani HP di `/palettes.json`, jadi
-halaman setting dan HP selalu sepakat.
+`phosphor` (green CRT) · `amber` (amber CRT) · `neon`. The list is served by the phone at
+`/palettes.json`, so the settings page and the phone can never disagree.
 
-`"textScale"` (0,7–2,0; bawaan 1,15) mengatur semua teks kecil — judul, satuan, baris `list`, teks `sub`.
-Angka besar tidak ikut karena ukurannya sudah dipaskan ke selnya. Teks kecil otomatis mengecil kalau
-tidak muat, jadi menaikkan skala tidak membuat tulisan bertabrakan.
+`"textScale"` (0.7–2.0, default 1.15) scales all the small text — titles, units, `list` rows, `sub` text.
+Large numbers are excluded because they're already fitted to their cell. Small text auto-shrinks when it
+doesn't fit, so raising the scale never causes collisions.
 
-## Chart token & pasar
+## Token & market charts
 
-Menu **Chart token**: pilih bursa → cari tokennya → klik hasilnya → **Cek dulu** → **Pasang chart**.
+The **Chart token** tab: pick an exchange → search for the token → click a result → **Cek dulu** (test
+first) → **Pasang chart** (install chart).
 
-| Bursa | Isi | Catatan teknis |
+| Exchange | Coverage | Technical notes |
 |---|---|---|
-| **Binance** | 3.600+ pasangan kripto | klines, kolom 1–4, urut lama→baru |
-| **Indodax** | kripto **harga rupiah** | URL berwaktu, field `Open/High/Low/Close` huruf besar |
-| **Bitget** | kripto | `data`, urut lama→baru |
-| **Bybit** | kripto | `result.list`, **urutan dibalik** |
-| **OKX** | kripto | `data`, **urutan dibalik** |
-| **Yahoo** | saham, indeks, forex (`BBCA.JK`, `^JKSE`, `USDIDR=X`) | empat array sejajar di `quote.0` |
+| **Binance** | 3,600+ crypto pairs | klines, columns 1–4, oldest→newest |
+| **Indodax** | crypto priced **in rupiah** | time-aware URL, capitalised `Open/High/Low/Close` fields |
+| **Bitget** | crypto | `data`, oldest→newest |
+| **Bybit** | crypto | `result.list`, **reverse order** |
+| **OKX** | crypto | `data`, **reverse order** |
+| **Yahoo** | stocks, indices, forex (`BBCA.JK`, `^JKSE`, `USDIDR=X`) | four parallel arrays under `quote.0` |
 
-Semua gratis tanpa API key. Pencariannya menyesuaikan bursa: yang punya daftar simbol disaring lokal
-(yang diawali kata kunci didahulukan), sedangkan Yahoo memakai API pencariannya — mengetik `BBCA`
-memunculkan `BBCA.JK — Bank Central Asia Tbk · Jakarta`.
+All free, none requiring an API key. Search adapts per exchange: those that publish a symbol list are
+filtered locally (prefix matches ranked first), while Yahoo uses its own search API — typing `BBCA` yields
+`BBCA.JK — Bank Central Asia Tbk · Jakarta`.
 
-**Cek dulu** menarik data sekali lewat HP dan melaporkan jumlah lilin, harga terakhir, dan URL yang
-dipakai — salah simbol ketahuan sebelum dipasang. **Cari di semua bursa** menyisir keenam daftar sekaligus
-kalau token tidak ketemu di bursa yang sedang dipilih.
+**Cek dulu** fetches once through the phone and reports the candle count, the last price, and the exact
+URL used — so a wrong symbol surfaces before you install it. **Cari di semua bursa** (search all
+exchanges) sweeps all six lists at once when a token isn't in the currently selected exchange.
 
-Widget chart/candle yang **sudah terpasang** bisa diganti tokennya lewat tombol **Ganti token…** di panel
-pengaturan widget; kolom teknis (path, kolom OHLC, urutan data) ikut menyesuaikan bursa barunya.
+An **already-installed** chart/candle widget can be repointed at a different token via the **Ganti
+token…** (change token) button in its settings panel; the technical fields (path, OHLC columns, data
+order) follow the new exchange automatically.
 
-## Notifikasi ntfy.sh
+## ntfy.sh notifications
 
-Berlangganan lewat **koneksi streaming** (bukan polling), jadi pesan muncul seketika.
+Subscribes over a **streaming connection** rather than polling, so messages arrive instantly.
 
 ```jsonc
 "ntfy": {
   "enabled": true,
   "server": "https://ntfy.sh",
-  "topics": ["flipdash-rahasia-123", "monitoring-rumah"],
-  "token": "",                     // opsional, untuk topic terkunci
+  "topics": ["flipdash-secret-123", "home-monitoring"],
+  "token": "",                     // optional, for protected topics
   "sound": true, "vibrate": true,
-  "minPriority": 1,                // bunyi hanya kalau prioritas >= ini
-  "popupSec": 20,                  // 0 = jangan tampilkan popup
+  "minPriority": 1,                // only chime at or above this priority
+  "popupSec": 20,                  // 0 = never show the popup
   "keep": 20
 }
 ```
 
-Saat pesan masuk: HP **berbunyi + bergetar**, lalu **isi pesannya menimpa seluruh layar** selama
-`popupSec` detik. Judul dan isi ditaruh **di tengah** dengan huruf sebesar mungkin — dicoba dari ~22 px
-lalu mengecil sampai seluruh pesan muat. Warna bingkai mengikuti prioritas: biru (≤3), kuning (4),
-merah (5). Tap sekali untuk menutup lebih cepat. Setelah popup hilang, widget `ntfy` menyimpan pesan
-terakhir.
+When a message arrives the phone **chimes and vibrates**, then **the message takes over the whole screen**
+for `popupSec` seconds. Title and body are **centred** and set as large as possible — starting around
+22 px and shrinking until the whole message fits. The border colour follows priority: blue (≤3), yellow
+(4), red (5). One tap dismisses it early. Once the popup clears, the `ntfy` widget keeps the last message.
 
-Datanya juga tersedia sebagai sumber biasa: `ntfy.last.title`, `ntfy.last.message`, `ntfy.count`,
+The same data is available as an ordinary source: `ntfy.last.title`, `ntfy.last.message`, `ntfy.count`,
 `ntfy.status`, `ntfy.topics`.
 
-Tiap topic punya baris sendiri dengan lampu status, tombol **Tes**, dan tombol hapus.
+Each topic gets its own row with a status light, a **Tes** (test) button, and a delete button.
 
 ```bash
-curl -d "Disk hampir penuh" -H "Title: zeroserver" -H "Priority: 4" -H "Tags: warning" \
+curl -d "Disk almost full" -H "Title: zeroserver" -H "Priority: 4" -H "Tags: warning" \
   https://ntfy.sh/<topic>
 ```
 
-> **Gotcha:** ntfy.sh membatasi jumlah *kirim* per hari per alamat IP; berlangganan tidak dibatasi.
-> Untuk menguji tanpa kuota ada `tools-mockntfy.py` — tiruan protokolnya (`GET /<topic>/json` streaming +
-> `POST /<topic>`); arahkan `ntfy.server` ke IP komputermu.
+> **Gotcha:** ntfy.sh rate-limits *publishing* per IP per day; subscribing is unlimited. To test without
+> burning quota there's `tools-mockntfy.py` — a protocol stand-in (`GET /<topic>/json` streaming +
+> `POST /<topic>`); just point `ntfy.server` at your computer's IP.
 
-## Mode layar & rotasi
+## Screen modes & rotation
 
-Kartu **Mode layar HP** di tab Umum (butuh root):
+The **Mode layar HP** (phone screen mode) card on the Umum tab, root required:
 
-| Tombol | Efek | `device_state` |
+| Button | Effect | `device_state` |
 |---|---|---|
-| Belakang saja | layar depan mati, cover hidup | `0` CLOSED |
-| Depan saja | layar depan hidup, cover mati | `3` OPENED |
-| Keduanya hidup | dua-duanya menyala | `4` CONCURRENT |
-| Mode tenda · Setengah terbuka | posisi engsel | `1` · `2` |
-| Ikuti engsel | kembali normal | `reset` |
+| Belakang saja (cover only) | main display off, cover on | `0` CLOSED |
+| Depan saja (main only) | main display on, cover off | `3` OPENED |
+| Keduanya hidup (both on) | both displays lit | `4` CONCURRENT |
+| Mode tenda · Setengah terbuka | hinge postures | `1` · `2` |
+| Ikuti engsel (follow hinge) | back to normal | `reset` |
 | Nyalakan · Matikan layar | WAKEUP · SLEEP | keyevent 224 · 223 |
 
-**Kenapa mode kadang balik sendiri.** `CONCURRENT` dideklarasikan sistem dengan
-`cancel_when_requester_not_on_top=true` — Android membatalkannya karena yang meminta adalah shell, yang
-tidak pernah jadi aplikasi teratas. Karena itu watchdog memasang ulang mode pilihan tiap 15 detik kalau
-keadaannya tidak sesuai (tercatat di log sebagai "mode layar tergeser").
+**Why a mode sometimes reverts.** The system declares `CONCURRENT` with
+`cancel_when_requester_not_on_top=true` — and Android cancels it because the requester is the shell, which
+is never the foreground app. So the watchdog re-applies your chosen mode every 15 seconds whenever the
+actual state doesn't match (logged as "mode layar tergeser", *screen mode drifted*).
 
-**Rotasi** (`"rotate"`, tombol 0°/90°/180°/270°) memutar isi dashboard, bukan orientasi Android — jadi
-tetap bekerja walau layar terkunci landscape. Pada 90°/270° tata letak dihitung ulang di ruang 260×512
-dan koordinat sentuh ikut diputar.
+**Rotation** (`"rotate"`, buttons for 0°/90°/180°/270°) rotates the dashboard's contents, not Android's
+orientation — so it still works with the display locked to landscape. At 90°/270° the layout is recomputed
+in a 260×512 space and touch coordinates are rotated to match.
 
-Saat memilih "Depan saja", "Setengah terbuka", atau mematikan layar, watchdog **sengaja berhenti**
-melempar dashboard ke cover screen — kalau tidak, keduanya saling rebut tiap 15 detik.
+When you pick "main only" or "half-opened", or turn the screen off, the watchdog **deliberately stops**
+throwing the dashboard onto the cover screen — otherwise the two would fight every 15 seconds.
 
-## Keluar & berbagi layar dengan SamSprung
+## Exit & sharing the screen with SamSprung
 
-Dashboard normalnya merebut cover screen tiap 15 detik, yang berarti SamSprung dan aplikasi lain tidak
-kebagian. **Tahan layar ±1 detik** untuk membuka menu di HP:
+The dashboard normally reclaims the cover screen every 15 seconds, which leaves no room for SamSprung or
+any other app. **Long-press the screen for ~1 second** to open the on-device menu:
 
-- **Keluar** — dashboard menutup dirinya, berhenti merebut layar, lalu menyerahkan cover screen ke
-  `com.eightbit.samsprung/.SamSprungOverlay`. Berlaku sampai dipanggil lagi.
-- **Jeda 10 menit** — sama, tapi kembali sendiri setelah waktunya habis.
-- **Refresh data sekarang** dan **Batal**.
+- **Keluar** (exit) — the dashboard closes itself, stops reclaiming, and hands the cover screen to
+  `com.eightbit.samsprung/.SamSprungOverlay`. It stays out until you call it back.
+- **Jeda 10 menit** (pause 10 minutes) — the same, but it returns on its own when the time is up.
+- **Refresh data sekarang** (refresh now) and **Batal** (cancel).
 
-Tombol yang sama ada di kartu Mode layar HP (Keluar · Jeda 10 menit · Jeda 1 jam) dan lewat `⌘K`.
-Endpoint: `POST /exit {"minutes": 10}` — `0` berarti sampai dipanggil manual.
+The same buttons appear on the screen-mode card (exit · pause 10 min · pause 1 hour) and via `⌘K`.
+Endpoint: `POST /exit {"minutes": 10}` — `0` means "until called back manually".
 
-**Cara kembali** — ketiganya membatalkan status "dilepas":
+**Getting it back** — any of these clears the released state:
 
-1. **Dari HP:** buka FlipDash lewat daftar aplikasi SamSprung. Sebelum keluar, dashboard menampilkan
-   pengingat ini selama ~2 detik.
-2. **Dari halaman setting:** tombol "Tampilkan di cover screen".
-3. **Otomatis**, kalau yang dipilih jeda berwaktu.
+1. **From the phone:** open FlipDash from SamSprung's app list. Before it exits, the dashboard shows this
+   reminder for ~2 seconds.
+2. **From the settings page:** the "Tampilkan di cover screen" (show on cover screen) button.
+3. **Automatically**, if you chose a timed pause.
 
-Yang **tidak** ikut berhenti: layanan latar, pengambilan data, langganan ntfy, dan halaman setting tetap
-jalan — jadi saat kembali datanya sudah terkini.
+What does **not** stop: the background service, data collection, the ntfy subscription and the settings
+page all keep running — so the data is already current when it comes back.
 
-> Handover hanya berhasil kalau FlipDash benar-benar `finish()` dulu. Memanggil SamSprung selagi FlipDash
-> masih di depan cuma menghasilkan "task brought to front" tanpa efek.
+> The handover only works if FlipDash genuinely calls `finish()` first. Launching SamSprung while FlipDash
+> is still in the foreground just yields "task brought to front" and nothing happens.
 
-## Monitor server lain
+## Monitoring other servers
 
-Contoh nyata: **zeroserver** (Linux, 12 core, 25 GB RAM) sudah menjalankan **node_exporter** di port 9100,
-jadi metriknya bisa diambil tanpa memasang apa pun di sana.
+A real example: **zeroserver** (Linux, 12 cores, 25 GB RAM) already runs **node_exporter** on port 9100,
+so its metrics can be scraped without installing anything there.
 
-Masalahnya, node_exporter memberi CPU sebagai **penghitung kumulatif**, bukan persentase — satu kali ambil
-tidak cukup. `tools-zeroserver.sh` (dipasang di HP sebagai `/data/adb/flipdash/zeroserver.sh`) mengambil
-dua kali lalu membagi selisihnya dengan **selisih jam server sendiri**, bukan mengasumsikan jedanya tepat
-1 detik — asumsi itu membuat CPU selalu terbaca 0% (jeda sebenarnya 1,2–1,8 detik lewat relay).
+The catch is that node_exporter reports CPU as a **cumulative counter**, not a percentage — one scrape
+isn't enough. `tools-zeroserver.sh` (installed on the phone as `/data/adb/flipdash/zeroserver.sh`) scrapes
+twice and divides the delta by **the server's own clock delta**, rather than assuming the gap was exactly
+1 second — that assumption makes CPU read 0% forever (the real gap is 1.2–1.8 s across a relay).
 
-Pasang skripnya ke HP, lalu tunjuk sumber `shell` ke sana — alamat node_exporter diberikan sebagai
-argumen, jadi skripnya sendiri tidak menyimpan alamat apa pun:
+Push the script to the phone, then point a `shell` source at it — the node_exporter address is passed as
+an argument, so the script itself stores no address at all:
 
 ```bash
 adb push tools-zeroserver.sh /sdcard/zeroserver.sh
@@ -432,169 +441,172 @@ adb shell su -c 'mkdir -p /data/adb/flipdash && cp /sdcard/zeroserver.sh /data/a
           "cmd": "sh /data/adb/flipdash/zeroserver.sh http://10.0.0.5:9100/metrics" }
 ```
 
-Keluarannya: `cpuPct`, `cores`, `load1`, `loadPct`, `ramPct`, `ramUsedGb`, `ramTotalGb`, `diskPct`,
-`diskFreeGb`, `uptimeSec`, `suhuC`. Untuk server tambahan, cukup salin baris sumbernya dengan alamat lain.
+It outputs `cpuPct`, `cores`, `load1`, `loadPct`, `ramPct`, `ramUsedGb`, `ramTotalGb`, `diskPct`,
+`diskFreeGb`, `uptimeSec`, `suhuC` (temperature °C). For additional servers, just copy the source entry
+with a different address.
 
-Kalau servernya mati, `curl` gagal → sumbernya error → semua widget halaman itu bertitik merah dan
-meredup, jadi ketahuan tanpa perlu widget "status" terpisah.
+If the server goes down, `curl` fails → the source errors → every widget on that page gets a red dot and
+dims, so you notice without needing a separate "status" widget.
 
-## Perilaku yang perlu diketahui
+## Behaviour worth knowing
 
-**Data basi.** Angka yang berhenti diperbarui lebih berbahaya daripada angka yang hilang: tampilannya
-normal padahal sudah bohong. Kalau sumber tidak berhasil diperbarui selama **3× intervalnya** (minimal
-60 detik), widget yang memakainya diredupkan, judulnya kuning, dan muncul titik kuning di pojok — nilai
-terakhirnya tetap ditampilkan. Ambangnya digeser lewat `"staleFactor"` (0,5–10). Sumber yang benar-benar
-error ditandai titik merah.
+**Stale data.** A number that has stopped updating is more dangerous than a number that's missing: it
+looks fine while lying to you. If a source fails to refresh for **3× its interval** (minimum 60 seconds),
+widgets fed by it are dimmed, their titles turn yellow, and a yellow dot appears in the corner — the last
+value is still shown. Shift the threshold with `"staleFactor"` (0.5–10). Sources that genuinely error out
+get a red dot instead.
 
-**Halaman kosong dilewati** saat berpindah otomatis, supaya cover screen tidak pernah menampilkan layar
-hampa satu putaran penuh; di daftar halaman ditandai "kosong".
+**Empty pages are skipped** during automatic rotation, so the cover screen never shows a blank screen for
+a full cycle; they're marked "kosong" (empty) in the page list.
 
-**Widget yang tidak kebagian kotak tidak digambar sama sekali** — penata letak grid melewatinya diam-diam.
-Halaman setting menanganinya otomatis (menambah baris atau membuat halaman baru), tapi kalau menulis
-config manual, hitung sendiri `cols × rows` versus jumlah widget.
+**A widget that doesn't fit isn't drawn at all** — the grid layout skips it silently. The settings page
+handles this for you (growing the row count or creating a new page), but if you write config by hand,
+check `cols × rows` against your widget count yourself.
 
-**Layar membulat.** Panel cover Z Flip 3 bukan kotak sempurna, jadi kanvasnya dipangkas mengikuti bentuk
-itu **dan** isinya digeser masuk sejauh `0,293 × radius` — jarak aman agar sebuah persegi tetap utuh di
-dalam persegi membulat. Sistem tidak melaporkan radius untuk display 1, jadi dipakai perkiraan 6% sisi
-pendek; slider **Lengkungan sudut layar** di tab Umum untuk mencocokkannya dengan mata.
+**Rounded corners.** The Z Flip 3's cover panel isn't a perfect rectangle, so the canvas is clipped to
+that shape **and** contents are inset by `0.293 × radius` — the safe distance that keeps a rectangle fully
+inside a rounded one. The system doesn't report a radius for display 1, so 6% of the short edge is assumed;
+the **Lengkungan sudut layar** (corner radius) slider on the Umum tab lets you match it by eye.
 
-**Anti burn-in.** Latar hitam pekat, brightness rendah, seluruh frame digeser 2 px tiap 90 detik, dan di
-luar jam `schedule` layar menjadi jam kecil redup yang berpindah-pindah posisi.
+**Burn-in protection.** A pure black background, low brightness, the whole frame shifted 2 px every 90
+seconds, and outside the `schedule` hours the screen becomes a dim clock that wanders around.
 
-**Kontrol di layar kecil:**
+**On-screen controls:**
 
-| Aksi | Efek |
+| Gesture | Effect |
 |---|---|
-| Tap kiri / kanan | halaman sebelumnya / berikutnya |
-| Tap tengah | pause / lanjut perputaran otomatis |
-| Tahan ±1 detik | buka menu: Keluar · Jeda 10 menit · Refresh · Batal |
-| Tap saat ada notifikasi | tutup popup |
+| Tap left / right | previous / next page |
+| Tap centre | pause / resume auto-rotation |
+| Long-press ~1 s | open the menu: exit · pause 10 min · refresh · cancel |
+| Tap during a notification | dismiss the popup |
 
-## Skrip `fd`
+## The `fd` script
 
 ```bash
-./fd deploy              # build + install + jalankan di cover screen
+./fd deploy              # build + install + launch on the cover screen
 ./fd build|install|start|stop
-./fd ui [tab]            # buka halaman setting (mis. ./fd ui katalog)
-./fd shot [berkas]       # screenshot cover screen
-./fd cover on|off|fold   # paksa dua layar nyala untuk pengujian
+./fd ui [tab]            # open the settings page (e.g. ./fd ui katalog)
+./fd shot [file]         # screenshot the cover screen
+./fd cover on|off|fold   # force both displays on, for testing
 ./fd config get|put|reset
-./fd state               # semua nilai sumber + path yang bisa dipakai
-./fd log                 # 40 baris log terakhir
-./fd doctor              # proses, display 1, config server, crash terakhir
+./fd state               # every source value plus the paths you can use
+./fd log                 # last 40 log lines
+./fd doctor              # process, display 1, config server, last crash
 ./fd autostart install|remove
 ```
 
-Variabel lingkungan: `FLIPDASH_SERIAL` (serial adb), `FLIPDASH_HOST`, `FLIPDASH_PORT`.
+Environment variables: `FLIPDASH_SERIAL` (adb serial), `FLIPDASH_HOST`, `FLIPDASH_PORT` — or put them in
+`.fdrc`.
 
-## Endpoint HTTP
+## HTTP endpoints
 
-| Endpoint | Guna |
+| Endpoint | Purpose |
 |---|---|
-| `GET /` | halaman setting |
-| `GET/POST /config.json` | baca / tulis config (POST menolak JSON salah dan versi usang) |
-| `GET /state.json` | nilai semua sumber + umur data + error + info layar + build id |
-| `GET /catalog.json` | sensor terdeteksi (dengan pembacaan live) + metrik HP + status root |
-| `GET /palettes.json` | daftar palet & gaya |
-| `POST /probe` | jalankan satu definisi sumber sekali (dipakai tombol "Coba dulu") |
-| `POST /refresh` · `POST /relaunch` | tarik data sekarang · lempar dashboard ke cover screen |
-| `POST /display` | ganti mode layar (`{"mode":"cover"}`); tanpa isi = baca keadaan |
-| `POST /exit` | keluar/jeda dashboard (`{"minutes":10}`) |
-| `POST /ntfy-test` | kirim pesan percobaan ke topic |
-| `GET /log.txt` | 200 baris log terakhir |
-| `GET /fonts/…` | font yang dibundel (dipakai pratinjau agar identik dengan HP) |
+| `GET /` | the settings page |
+| `GET/POST /config.json` | read / write config (POST rejects malformed JSON and stale versions) |
+| `GET /state.json` | every source value + data age + errors + display info + build id |
+| `GET /catalog.json` | detected sensors (with live readings) + phone metrics + root status |
+| `GET /palettes.json` | the palette & style list |
+| `POST /probe` | run one source definition once (used by the "test first" button) |
+| `POST /refresh` · `POST /relaunch` | fetch now · throw the dashboard onto the cover screen |
+| `POST /display` | change screen mode (`{"mode":"cover"}`); empty body = read current state |
+| `POST /exit` | exit/pause the dashboard (`{"minutes":10}`) |
+| `POST /ntfy-test` | send a test message to a topic |
+| `GET /log.txt` | last 200 log lines |
+| `GET /fonts/…` | the bundled fonts (used by the preview so it matches the phone exactly) |
 | `GET /health` | `ok` |
 
-`"configToken": "rahasia"` mengaktifkan sandi; tambahkan `?t=rahasia` pada URL.
+Setting `"configToken": "secret"` enables a password; append `?t=secret` to the URL.
 
-## Struktur kode
+## Code layout
 
 ```
 app/src/main/java/id/zero/flipdash/
-  DashActivity.kt   activity di display 1: flag layar, ticker 1 detik, jadwal siang/malam
-  DashView.kt       seluruh penggambaran: bar atas, grid, popup ntfy, menu, rotasi, sentuhan
-  Widgets.kt        satu fungsi per jenis widget + deteksi data basi
-  Skin.kt           gaya gambar (modern/pixel/terminal/minimal) + font tema
-  Dc.kt             konteks gambar: font, ukuran yang dipaskan ke kotak, helper bentuk
-  Palettes.kt       12 palet + 4 gaya, dilayani ke halaman setting
-  Screen.kt         deteksi lengkungan sudut layar
-  DashService.kt    foreground service, wakelock, watchdog, keadaan "dilepas"
-  Engine.kt         penjadwal pengambilan data
-  Sources.kt        http / shell / device / sensor / static + URL berwaktu + parser prom
-  DeviceMetrics.kt  baterai, cpu, ram, jaringan, penyimpanan, uptime, wifi, termal
-  SensorHub.kt      sensor fisik (+ probe semua sensor untuk katalog)
-  Store.kt          nilai terakhir tiap sumber + riwayat untuk sparkline
-  Ntfy.kt           langganan streaming, bunyi/getar, popup
-  Displays.kt       mode layar HP + rotasi
-  ConfigServer.kt   server HTTP kecil: halaman setting + API
-  Cfg.kt            muat/simpan config, hot-reload, resolusi warna
+  DashActivity.kt   the activity on display 1: window flags, 1 s ticker, day/night schedule
+  DashView.kt       all drawing: top bar, grid, ntfy popup, menu, rotation, touch
+  Widgets.kt        one function per widget type + stale-data detection
+  Skin.kt           drawing styles (modern/pixel/terminal/minimal) + theme fonts
+  Dc.kt             draw context: fonts, box-fitted text sizes, shape helpers
+  Palettes.kt       12 palettes + 4 styles, served to the settings page
+  Screen.kt         screen corner-radius detection
+  DashService.kt    foreground service, wakelock, watchdog, "released" state
+  Engine.kt         the data-fetch scheduler
+  Sources.kt        http / shell / device / sensor / static + time-aware URLs + prom parser
+  DeviceMetrics.kt  battery, cpu, ram, network, storage, uptime, wifi, thermal
+  SensorHub.kt      physical sensors (+ probing every sensor for the catalog)
+  Store.kt          last value per source + history for sparklines
+  Ntfy.kt           streaming subscription, sound/vibration, popup
+  Displays.kt       phone screen modes + rotation
+  ConfigServer.kt   the tiny HTTP server: settings page + API
+  Cfg.kt            config load/save, hot reload, colour resolution
   Fmt.kt  Log.kt  Shell.kt  BootReceiver.kt
 app/src/main/assets/
-  editor.html       halaman setting (~2.600 baris, tanpa framework)
+  editor.html       the settings page (~2,600 lines, no framework)
   default_config.json
-  fonts/            Fira Sans/Code (halaman setting), Press Start 2P & VT323 (tema)
-tools-zeroserver.sh   pengambil metrik node_exporter
-tools-mockntfy.py     tiruan server ntfy untuk pengujian
-fd                    skrip kontrol dari komputer
+  fonts/            Fira Sans/Code (settings page), Press Start 2P & VT323 (themes)
+tools-zeroserver.sh   node_exporter metrics collector
+tools-mockntfy.py     a mock ntfy server for testing
+fd                    the control script you run from your computer
 ```
 
-> **Penting saat mengubah tampilan widget:** pratinjau di `editor.html` adalah **implementasi kedua** dari
-> mesin gambar (JavaScript, terpisah dari Kotlin). Kalau `Widgets.kt`/`Skin.kt` diubah, padanannya di
-> `editor.html` harus ikut diubah — kalau tidak, pratinjaunya berbohong.
+> **Important when changing how widgets look:** the preview in `editor.html` is a **second
+> implementation** of the drawing engine (JavaScript, entirely separate from the Kotlin). Change
+> `Widgets.kt`/`Skin.kt` and you must change its counterpart in `editor.html` too — otherwise the preview
+> lies to you.
 
-## Pengembangan
+## Development
 
 ```bash
 ./gradlew :app:assembleDebug        # build
 ```
 
-Halaman setting diuji dengan **menyetir Chrome sungguhan** lewat DevTools Protocol, bukan memanggil
-fungsinya langsung. Itu penting: bug "kolom teks hanya bisa diisi satu huruf" (render ulang mencuri fokus
-tiap ketukan) tidak akan terlihat kalau pengujiannya cuma memanggil fungsi lewat `Runtime.evaluate`.
+The settings page is tested by **driving a real Chrome** over the DevTools Protocol, not by calling its
+functions directly. That matters: the "text fields only accept one character" bug (a re-render stealing
+focus on every keystroke) is invisible to a test that just calls functions through `Runtime.evaluate`.
 
-Dua pemeriksaan yang layak dijalankan setiap kali menyentuh `editor.html`:
+Two checks worth running whenever you touch `editor.html`:
 
-1. **Uji asap** — buka semua tab lewat CDP dan tangkap `Runtime.exceptionThrown`.
-2. **Geser horizontal** — di lebar 390 px, `scrollWidth` tiap tab tidak boleh melebihi `clientWidth`.
-   Pemeriksaan ini pernah menangkap regresi tabel Sumber data.
+1. **Smoke test** — open every tab over CDP and catch `Runtime.exceptionThrown`.
+2. **Horizontal overflow** — at a 390 px viewport, no tab's `scrollWidth` may exceed its `clientWidth`.
+   This one has already caught a regression in the Data sources table.
 
-## Catatan operasional HP ini
+## Device-specific notes
 
-- **Screenshot cover harus pakai physical id** `4630947232161729155`; `-d 1` gagal dengan `Status: -2`.
-  Kalau HP tidak terlipat, cover mati dan hasilnya hitam — jalankan `./fd cover on` dulu, dan
-  **jangan lupa `./fd cover off`** setelahnya, kalau tidak HP tertinggal dalam mode terlipat.
-- **Regex Android (ICU) menolak `}` dan `]` yang tidak di-escape**, padahal JVM biasa menerimanya.
-  `Regex("\\{([^}]+)}")` membuat app crash di `<clinit>`. Selalu tulis `\\{…\\}` dan `\\]`.
-- **Ukuran teks harus dipas ke tinggi tinta**, bukan ukuran nominal font — font pixel tidak punya ruang
-  dalam seperti font sans. Gunakan `Dc.fitBox()` / `Dc.baselineFor()`.
-- **Busur 270° lebarnya `2r` tapi tingginya hanya `1,707r`** — menghitung radius dari lebar sel saja
-  membuat gauge gepeng.
-- Phantom process killer Android 12+ sudah dimatikan permanen di HP ini; tanpa itu layanan latar mati
-  sendiri dalam hitungan jam.
+- **Cover-screen screenshots need the physical id** `4630947232161729155`; `-d 1` fails with `Status: -2`.
+  When the phone isn't folded the cover is off and you get a black image — run `./fd cover on` first, and
+  **don't forget `./fd cover off`** afterwards or you'll leave the phone stuck in folded mode.
+- **Android's regex engine (ICU) rejects unescaped `}` and `]`** even though a normal JVM accepts them.
+  `Regex("\\{([^}]+)}")` crashes the app in `<clinit>`. Always write `\\{…\\}` and `\\]`.
+- **Text must be fitted to ink height**, not to the nominal font size — pixel fonts don't have the internal
+  leading that sans fonts do. Use `Dc.fitBox()` / `Dc.baselineFor()`.
+- **A 270° arc is `2r` wide but only `1.707r` tall** — deriving the radius from cell width alone gives you
+  squashed gauges.
+- Android 12+'s phantom process killer is permanently disabled on this phone; without that, background
+  services die within hours.
 
-## Keamanan
+## Security
 
-- **Halaman setting bind ke `0.0.0.0:8099` tanpa autentikasi**, dan sumber `shell` bisa `root: true` —
-  artinya siapa pun di jaringan yang sama bisa menjalankan perintah root lewat config. Isi
-  `"configToken"` atau matikan `"configServer"` kalau jaringannya tidak tepercaya.
-- **Topic ntfy.sh bersifat publik** — siapa pun yang tahu namanya bisa membaca notifikasimu dan mengirim
-  pesan ke layarmu. Pakai nama acak (tombol "+ topic acak"), token akses, atau server ntfy sendiri.
-- Root di-pre-grant ke uid aplikasi di `magisk.db`; mencabutnya membuat dashboard tidak bisa lagi
-  mengklaim cover screen.
+- **The settings page binds to `0.0.0.0:8099` with no authentication**, and `shell` sources can run with
+  `root: true` — meaning anyone on the same network can execute root commands via the config. Set
+  `"configToken"`, or disable `"configServer"`, on any network you don't trust.
+- **ntfy.sh topics are public** — anyone who knows the name can read your notifications and push messages
+  to your screen. Use a random name (the "+ topic acak" button), an access token, or your own ntfy server.
+- Root is pre-granted to the app's uid in `magisk.db`; revoking it stops the dashboard from being able to
+  claim the cover screen.
 
-## Lisensi
+## License
 
-Kode FlipDash: **MIT** — lihat [LICENSE](LICENSE).
+FlipDash's code is **MIT** — see [LICENSE](LICENSE).
 
-### Pihak ketiga
+### Third party
 
-Font dibundel di `app/src/main/assets/fonts/`, semuanya **SIL Open Font License 1.1** (teks lisensinya
-ikut disertakan):
+Fonts are bundled under `app/src/main/assets/fonts/`, all under the **SIL Open Font License 1.1** (the
+license texts ship alongside them):
 
-- **Fira Sans** & **Fira Code** — halaman setting
-- **Press Start 2P** — gaya `pixel`
-- **VT323** — gaya `terminal`
+- **Fira Sans** & **Fira Code** — the settings page
+- **Press Start 2P** — the `pixel` style
+- **VT323** — the `terminal` style
 
-Nilai warna palet diambil dari proyek tema masing-masing (Catppuccin, Nord, Dracula, Gruvbox,
-Tokyo Night, Rosé Pine, Everforest, Solarized). Ikon navigasi bergaya [Lucide](https://lucide.dev) (ISC),
-ditulis inline sebagai SVG.
+Palette colour values come from their respective theme projects (Catppuccin, Nord, Dracula, Gruvbox,
+Tokyo Night, Rosé Pine, Everforest, Solarized). Navigation icons follow the [Lucide](https://lucide.dev)
+style (ISC), written inline as SVG.
