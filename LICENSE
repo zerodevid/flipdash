@@ -19,9 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Font yang dibundel di app/src/main/assets/fonts/ punya lisensinya sendiri
-(SIL Open Font License 1.1) — lihat OFL-Fira.txt, OFL-PressStart2P.txt,
-dan OFL-VT323.txt di folder yang sama.
