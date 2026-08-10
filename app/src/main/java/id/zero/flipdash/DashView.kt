@@ -120,7 +120,7 @@ class DashView(context: Context) : View(context) {
         }
         Skin.background(canvas, vw, vh, s)
 
-        if (nightMode) { drawNight(dc); return }
+        if (nightMode && Alarms.ringing == null) { drawNight(dc); return }
 
         // Anti burn-in: nudge the whole frame around a few pixels every so often.
         val amp = Cfg.json.optInt("burnInShiftPx", 2).toFloat()
@@ -160,6 +160,8 @@ class DashView(context: Context) : View(context) {
 
         if (menuOpen) drawMenu(dc)
         Ntfy.popup()?.let { drawNtfy(dc, it) }
+        // alarm menimpa segalanya, termasuk popup ntfy dan menu
+        Alarms.ringing?.let { drawAlarm(dc, it) }
 
         flash?.let {
             if (SystemClock.elapsedRealtime() < flashUntil) {
@@ -217,6 +219,57 @@ class DashView(context: Context) : View(context) {
     fun flashPesan(teks: String) { flash(teks, 1800) }
 
     /** Pesan ntfy menimpa seluruh layar sebentar — itu gunanya notifikasi. */
+    /** Dua tombol besar, satu-satunya cara menghentikannya — persis alarm sungguhan. */
+    private fun alarmButtons(): Pair<RectF, RectF> {
+        val pad = Screen.safeInset(this, sp(6f))
+        val top = vh - pad - sp(42f)
+        val mid = vw / 2f
+        return RectF(pad, top, mid - sp(3f), vh - pad) to RectF(mid + sp(3f), top, vw - pad, vh - pad)
+    }
+
+    private fun sp(v: Float) = v * Math.min(vw / 512f, vh / 260f).coerceAtLeast(0.4f)
+
+    private fun drawAlarm(dc: Dc, a: JSONObject) {
+        // latar merah/aksen berdenyut sekali per detik: tidak mungkin dikira widget biasa
+        val denyut = ((SystemClock.elapsedRealtime() / 500) % 2L).toInt()
+        val warna = Cfg.color(if (denyut == 0) "bad" else "warn")
+        dc.p.reset(); dc.p.color = Cfg.color("bg")
+        dc.canvas.drawRect(0f, 0f, vw.toFloat(), vh.toFloat(), dc.p)
+
+        val pad = Screen.safeInset(this, dc.sp(5f))
+        val box = RectF(pad, pad, vw - pad, vh - pad)
+        dc.p.reset(); dc.p.isAntiAlias = Skin.antiAlias()
+        dc.p.style = Paint.Style.STROKE; dc.p.strokeWidth = dc.sp(2.5f); dc.p.color = warna
+        dc.canvas.drawRoundRect(box, dc.sp(8f), dc.sp(8f), dc.p)
+
+        val (kiri, kanan) = alarmButtons()
+        val jam = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        val label = a.optString("label").ifEmpty { "alarm" }
+
+        val isi = RectF(box.left + dc.sp(6f), box.top + dc.sp(4f), box.right - dc.sp(6f), kiri.top - dc.sp(4f))
+        val labelH = dc.sp(13f)
+        val size = dc.fitBox(jam, isi.width(), (isi.height() - labelH) * 0.86f,
+            isi.height() * 1.2f, dc.sp(12f), dc.strong)
+        dc.text(jam, isi.centerX(),
+            dc.baselineFor(jam, size, dc.strong, isi.top + (isi.height() - labelH) / 2),
+            size, warna, Paint.Align.CENTER, dc.strong)
+        dc.textFit(label.uppercase(Locale.getDefault()), isi.centerX(), isi.bottom, dc.sp(12f),
+            isi.width(), Cfg.color("fg"), Paint.Align.CENTER, dc.strong)
+
+        val menit = a.optInt("snoozeMin", 5).coerceIn(1, 60)
+        tombolAlarm(dc, kiri, "TUNDA " + menit + "m", Cfg.color("dim"))
+        tombolAlarm(dc, kanan, "MATIKAN", warna)
+    }
+
+    private fun tombolAlarm(dc: Dc, r: RectF, teks: String, warna: Int) {
+        dc.rect(r, Cfg.color("card"), radius = dc.sp(7f))
+        dc.p.reset(); dc.p.isAntiAlias = Skin.antiAlias()
+        dc.p.style = Paint.Style.STROKE; dc.p.strokeWidth = dc.sp(1.4f); dc.p.color = warna
+        dc.canvas.drawRoundRect(r, dc.sp(7f), dc.sp(7f), dc.p)
+        dc.textFit(teks, r.centerX(), r.centerY() + dc.sp(4f), dc.sp(13f), r.width() - dc.sp(8f),
+            warna, Paint.Align.CENTER, dc.strong)
+    }
+
     private fun drawNtfy(dc: Dc, m: Ntfy.Msg) {
         val pad = Screen.safeInset(this, dc.sp(6f))
         val box = RectF(pad, pad, vw - pad, vh - pad)
@@ -392,6 +445,24 @@ class DashView(context: Context) : View(context) {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> { downAt = SystemClock.elapsedRealtime(); return true }
             MotionEvent.ACTION_UP -> {
+                // Alarm menyerap seluruh sentuhan: tap di luar tombol sengaja tidak melakukan
+                // apa-apa, supaya tidak terhenti karena tersenggol di saku.
+                Alarms.ringing?.let {
+                    val rot = Displays.rotation()
+                    val px = when (rot) {
+                        90 -> event.y; 180 -> width - event.x; 270 -> height - event.y; else -> event.x
+                    }
+                    val py = when (rot) {
+                        90 -> width - event.x; 180 -> height - event.y; 270 -> event.x; else -> event.y
+                    }
+                    val (kiri, kanan) = alarmButtons()
+                    when {
+                        kiri.contains(px, py) -> flash(Alarms.snooze())
+                        kanan.contains(px, py) -> flash(Alarms.dismiss())
+                    }
+                    invalidate()
+                    return true
+                }
                 if (Ntfy.popup() != null) {          // tap pertama menutup pesan, bukan ganti halaman
                     Ntfy.dismissPopup(); invalidate(); return true
                 }

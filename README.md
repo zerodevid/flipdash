@@ -33,7 +33,8 @@ tiny screen itself.
 [The settings page](#the-settings-page) · [Concepts](#concepts-source--widget--page) ·
 [Data sources](#data-source-reference) · [Widgets](#widget-reference) · [Themes](#themes-style--palette) ·
 [Token charts](#token--market-charts) · [ntfy.sh](#ntfysh-notifications) ·
-[Screen modes](#screen-modes--rotation) · [Exit & screen sharing](#exit--sharing-the-screen-with-samsprung) ·
+[Alarms](#alarms) · [Screen modes](#screen-modes--rotation) ·
+[Exit & screen sharing](#exit--sharing-the-screen-with-samsprung) ·
 [Monitoring other servers](#monitoring-other-servers) · [Behaviour worth knowing](#behaviour-worth-knowing) ·
 [The `fd` script](#the-fd-script) · [HTTP endpoints](#http-endpoints) · [Code layout](#code-layout) ·
 [Development](#development) · [Device-specific notes](#device-specific-notes) · [Security](#security) ·
@@ -149,7 +150,7 @@ the same network.
 | **Layar** (Screen) | A 512×260 preview that draws exactly what the phone draws. Click a cell to configure that widget; click a dashed cell to add one; drag to swap positions. The page list in the sidebar reorders by dragging, and each page has an on/off switch |
 | **Katalog** (Catalog) | Every sensor and metric **actually detected on the phone**, each with its current reading, plus ready-made service presets |
 | **Chart token** (Token charts) | Search 6 exchanges for a token or stock, test it, then install it |
-| **Notifikasi** (Notifications) | ntfy.sh subscriptions: topic list, sound, vibration, popup duration |
+| **Alarm & notifikasi** | Alarms (see [Alarms](#alarms)) and ntfy.sh subscriptions: topic list, sound, vibration, popup duration |
 | **Sumber data** (Data sources) | Every source: status light, last value, interval, and Edit/Delete/Retry buttons |
 | **Umum** (General) | Phone screen mode, rotation, brightness, text size, night schedule, theme, system |
 | **JSON** | Expert mode — every other tab is really just writing this file |
@@ -253,7 +254,17 @@ source, each entry showing its current value. Every path is also visible via `./
 
 ## Widget reference
 
-`value` · `gauge` · `bar` · `spark` · `chart` · `candle` · `ntfy` · `status` · `list` · `text` · `clock` · `blank`
+`value` · `gauge` · `bar` · `spark` · `chart` · `candle` · `alarm` · `ntfy` · `status` · `list` · `text` ·
+`clock` · `blank`
+
+**Templates.** "+ Tambah widget" opens a searchable gallery of ready-made widgets — CPU gauge, battery,
+RAM bar, storage, SoC temperature, download/upload, uptime, Wi-Fi, sensors, alarms, market charts — each
+shown as a **live thumbnail drawn by the same engine the phone uses**, so what you see is what lands on
+the screen. Picking one wires up the widget *and* creates the data source it needs; an equivalent source
+that already exists is reused rather than duplicated, so installing "CPU gauge" twice never leaves you
+with `cpu2`. Some entries are bundles that drop several widgets at once ("Papan sistem" = CPU + RAM +
+battery). Templates whose sensor this phone doesn't have are hidden rather than left to fail silently.
+"Mulai dari nol" at the bottom still gives you a bare widget of any type.
 
 ```jsonc
 { "type": "value", "title": "cpu",
@@ -276,6 +287,8 @@ source, each entry showing its current value. Every path is also visible via `./
   (Yahoo). Use `w: 2`.
 - **`status`** adds `nameKey`, `valueKey`, `upWhen`, `cols`, `filterKey`.
 - **`list`** takes `items: [{label, value, unit, decimals, format, colorRules}]`.
+- **`alarm`** shows the next alarm as a big clock, or `mode: "list"` for a list of all alarms
+  (`count` rows, disabled ones dimmed and sorted last).
 - **`ntfy`** shows the most recent ntfy message (`lines`).
 - **`text`** takes `text` (which may interpolate `{path}`), `size`, `align`.
 - **`clock`** takes `format` and `sub` (a date pattern or a `{…}` template).
@@ -367,6 +380,46 @@ curl -d "Disk almost full" -H "Title: zeroserver" -H "Priority: 4" -H "Tags: war
 > **Gotcha:** ntfy.sh rate-limits *publishing* per IP per day; subscribing is unlimited. To test without
 > burning quota there's `tools-mockntfy.py` — a protocol stand-in (`GET /<topic>/json` streaming +
 > `POST /<topic>`); just point `ntfy.server` at your computer's IP.
+
+## Alarms
+
+A real alarm, not a countdown display: it plays through the **alarm** audio stream (so it is still
+audible when the ringer is silenced), vibrates in a repeating pattern, turns the screen on, and **takes
+the cover screen back even if the dashboard has been released to SamSprung**. It stops only when snoozed
+or dismissed.
+
+```jsonc
+"alarms": [
+  { "id": "a1", "time": "06:30", "label": "wake up",
+    "days": [1,2,3,4,5],        // ISO: 1 Mon … 7 Sun; empty or absent = every day
+    "enabled": true,
+    "snoozeMin": 5,
+    "sound": true, "vibrate": true,
+    "autoStopMin": 5 }          // give up after this long rather than ring forever
+]
+```
+
+Manage them under **Alarm & notifikasi**: time, label, per-day toggles, snooze length, sound/vibration,
+and a **Bunyikan sekarang** (ring now) button that fires an alarm immediately without touching its
+schedule.
+
+When it goes off, the cover screen is taken over by the current time in the alert colour, the alarm's
+label, and two large buttons — **TUNDA** (snooze) on the left, **MATIKAN** (dismiss) on the right. Taps
+anywhere else are deliberately ignored, so a knock in your pocket can't silence it. The same two actions
+are available from the settings page and over HTTP:
+
+```bash
+curl -X POST -d '{"action":"snooze"}'  http://<phone-ip>:8099/alarm
+curl -X POST -d '{"action":"dismiss"}' http://<phone-ip>:8099/alarm
+curl -X POST -d '{"action":"test","index":0}' http://<phone-ip>:8099/alarm
+```
+
+The alarm also **overrides the night schedule**: brightness goes to full and the dim clock is replaced,
+then both are restored when it stops.
+
+> The firing check runs from the foreground service every 5 seconds (and every second while the dashboard
+> is on screen), comparing against the wall clock rather than arming a one-shot timer. A timer that
+> elapses while the phone is asleep never fires; a comparison can't miss.
 
 ## Screen modes & rotation
 
@@ -512,11 +565,13 @@ Environment variables: `FLIPDASH_SERIAL` (adb serial), `FLIPDASH_HOST`, `FLIPDAS
 |---|---|
 | `GET /` | the settings page |
 | `GET/POST /config.json` | read / write config (POST rejects malformed JSON and stale versions) |
-| `GET /state.json` | every source value + data age + errors + display info + current page index + build id |
+| `GET /state.json` | every source value + data age + errors + display info + current page index + alarm state + build id |
 | `GET /catalog.json` | detected sensors (with live readings) + phone metrics + root status |
 | `GET /palettes.json` | the palette & style list |
 | `POST /probe` | run one source definition once (used by the "test first" button) |
 | `POST /refresh` · `POST /relaunch` | fetch now · throw the dashboard onto the cover screen |
+| `POST /page` | jump to a page (`{"index":3}`); answers with the page actually showing |
+| `POST /alarm` | `{"action":"snooze"\|"dismiss"\|"test","index":0}` |
 | `POST /display` | change screen mode (`{"mode":"cover"}`); empty body = read current state |
 | `POST /exit` | exit/pause the dashboard (`{"minutes":10}`) |
 | `POST /ntfy-test` | send a test message to a topic |
@@ -544,6 +599,7 @@ app/src/main/java/id/zero/flipdash/
   SensorHub.kt      physical sensors (+ probing every sensor for the catalog)
   Store.kt          last value per source + history for sparklines
   Ntfy.kt           streaming subscription, sound/vibration, popup
+  Alarms.kt         alarm schedule, ringing/snooze state, alarm-stream audio
   Displays.kt       phone screen modes + rotation
   ConfigServer.kt   the tiny HTTP server: settings page + API
   Cfg.kt            config load/save, hot reload, colour resolution

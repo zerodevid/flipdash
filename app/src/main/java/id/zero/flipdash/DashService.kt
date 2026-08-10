@@ -50,9 +50,24 @@ class DashService : Service() {
         }
 
         thread = HandlerThread("flipdash-watchdog").also { it.start() }
-        watchdog = Handler(thread!!.looper).also { it.postDelayed(watch, 20_000) }
+        watchdog = Handler(thread!!.looper).also {
+            it.postDelayed(watch, 20_000)
+            it.post(alarmTick)
+        }
         instance = this
         Log.d("service started")
+    }
+
+    /**
+     * Alarm diperiksa dari service, bukan dari activity: dashboard bisa saja sedang dilepas ke
+     * SamSprung atau layarnya mati, dan alarm tetap harus berbunyi. 5 detik cukup — alarm
+     * berbutir menit — dan perbandingannya sendiri praktis gratis.
+     */
+    private val alarmTick = object : Runnable {
+        override fun run() {
+            try { Alarms.tick(this@DashService) } catch (e: Exception) { Log.e("alarm", e) }
+            watchdog?.postDelayed(this, 5_000)
+        }
     }
 
     private val watch = object : Runnable {

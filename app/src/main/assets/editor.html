@@ -198,6 +198,22 @@ dialog::backdrop{background:rgba(2,6,23,.72);backdrop-filter:blur(2px)}
 .dlg-h{padding:var(--s4);border-bottom:1px solid var(--line);font-weight:600;font-size:15px}
 .dlg-b{padding:var(--s4);overflow:auto;max-height:62vh}
 .dlg-f{padding:var(--s3) var(--s4);border-top:1px solid var(--line);display:flex;gap:var(--s2);justify-content:flex-end}
+.tplgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:var(--s2)}
+.tpl{display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden;text-align:left;
+     background:var(--card-2);border:1px solid var(--line);border-radius:var(--r2);
+     cursor:pointer;min-height:auto;transition:border-color var(--t),transform var(--t)}
+.tpl:hover{border-color:var(--primary);transform:translateY(-1px)}
+.tpl canvas{display:block;width:100%;height:auto;background:var(--bg);
+            border-bottom:1px solid var(--line)}
+.tpl .txt{padding:9px 11px 11px}
+.tpl b{display:block;font-size:13px;font-weight:600;color:var(--fg)}
+.tpl small{display:block;color:var(--muted);font-size:11.5px;line-height:1.4;margin-top:2px}
+.tpl .tag{display:inline-block;margin-top:6px;font-size:10.5px;color:var(--dim);
+          border:1px solid var(--line);border-radius:999px;padding:1px 7px}
+.tplhead{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);
+         font-weight:600;margin:var(--s4) 0 var(--s2)}
+.tplhead:first-child{margin-top:0}
+.tplkosong{color:var(--muted);font-size:13px;padding:var(--s4) 0}
 .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:var(--s2)}
 .pick button{display:flex;flex-direction:column;gap:3px;align-items:flex-start;padding:11px;text-align:left;
              min-height:auto}
@@ -300,7 +316,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-bottom:1
       <button data-tab="katalog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4L12 3Z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg><span>Katalog</span></button>
       <button data-tab="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg><span>Sumber data</span></button>
       <button data-tab="chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l3.5-4 3 2.5L20 7"/></svg><span>Chart token</span></button>
-      <button data-tab="notif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg><span>Notifikasi</span></button>
+      <button data-tab="notif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg><span>Alarm &amp; notifikasi</span></button>
       <button data-tab="umum"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span>Umum</span></button>
       <button data-tab="json"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1"/><path d="M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1"/></svg><span>JSON</span></button>
     </div>
@@ -346,6 +362,7 @@ let cfg = null, live = {}, sensors = [], catalog = null, cfgVersion = '';
 let skins = {palettes:[], styles:[]};
 let screenInfo = {cornerRadius: 0};
 let displayInfo = {mode:'auto', state:'', modes:[]};
+let alarmInfo = {ringing:null, nextAt:null, alarms:[]};
 let buildId = null;
 let tokenPick = {bursa:'binance', simbol:'BTCUSDT', tf:'1j', jenis:'candle', jumlah:40};
 let simbolCache = {};
@@ -388,6 +405,7 @@ const SENSOR_NAMA = {
 };
 const TYPES = {
   value:['Angka','angka besar + satuan'],
+  alarm:['Alarm','jam alarm berikutnya'],
   gauge:['Meteran','busur setengah lingkaran'],
   bar:['Batang','bar horizontal + persen'],
   spark:['Grafik','garis riwayat naik-turun'],
@@ -461,6 +479,7 @@ async function loadLive() {
       }
     }
     displayInfo = j.display || displayInfo;
+    alarmInfo = j.alarm || alarmInfo;
   } catch (e) {}
 }
 function snapshot() { history.push(JSON.stringify(cfg)); if (history.length > 60) history.shift(); }
@@ -937,7 +956,7 @@ function drawWidget(g,w,x,y,bw,bh,th,selected){
               if(!w.title) top=iy+13; }
   const by=top, bhh=iy+ih-top, t=w.type||'value';
   ({value:wValue,gauge:wGauge,bar:wBar,spark:wSpark,chart:wChart,candle:wCandle,ntfy:wNtfy,
-    status:wStatus,list:wList,text:wText,clock:wClock}[t]
+    status:wStatus,list:wList,text:wText,clock:wClock,alarm:wAlarm}[t]
     || (()=>{}))(g,w,ix,by,iw,bhh,th);
   if(basi){ g.fillStyle = rgba(th.bg,.47); g.fillRect(ix, by, iw, bhh); }
   if(err||basi){ g.beginPath(); g.arc(x+bw-5,y+5,2,0,7); g.fillStyle=err?th.bad:th.warn; g.fill(); }
@@ -1172,6 +1191,41 @@ function wClock(g,w,x,y,bw,bh,th){
   textFit(g,sub,x+bw/2,y+bh-1,10,bw,th.dim,'center');
 }
 
+/** Cermin drawAlarmList() di Widgets.kt — semua alarm, yang mati ditaruh terakhir & diredupkan. */
+function wAlarmList(g,w,x,y,bw,bh,th){
+  const semua = cfg.alarms||[];
+  if(!semua.length){ textFit(g,'tidak ada alarm',x+bw/2,y+bh/2,11,bw,th.dim,'center'); return; }
+  const maks = Math.max(1, Math.min(8, w.count ?? 4));
+  const urut = [...semua].sort((a,b)=>(alarmBerikut(a)??Infinity)-(alarmBerikut(b)??Infinity)).slice(0,maks);
+  const rowH = Math.min(15, bh/Math.max(1,urut.length)), size = Math.min(12, rowH*.85);
+  urut.forEach((a,i)=>{
+    const yy = y + rowH*(i+1) - rowH*.2;
+    const mati = a.enabled === false;
+    const tunda = ((alarmInfo.alarms||[]).find(z=>z.id===a.id)||{}).snoozedUntil;
+    const col = mati ? th.dim : tunda ? th.warn : colorFor(w,null);
+    textFit(g, a.time || '--:--', x, yy, size, bw*.40, col, 'left', 700);
+    textFit(g, tunda ? 'ditunda' : (a.label || hariRingkas(a)),
+      x+bw, yy, size*.86, bw*.58, mati?th.line:th.dim, 'right');
+  });
+}
+
+/** Cermin drawAlarm() di Widgets.kt — alarm terdekat dari cfg.alarms. */
+function wAlarm(g,w,x,y,bw,bh,th){
+  if(w.mode==='list') return wAlarmList(g,w,x,y,bw,bh,th);
+  const subH=12.5;
+  const semua = (cfg.alarms||[]).map(a=>[a, alarmBerikut(a)]).filter(([,t])=>t)
+                                .sort((p,r)=>p[1]-r[1]);
+  if(!semua.length){ textFit(g,'tidak ada alarm',x+bw/2,y+bh/2,11,bw,th.dim,'center'); return; }
+  const [a, at] = semua[0];
+  const d = new Date(at);
+  const t = String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  const size=fitBox(g, t, bw, (bh-subH)*.72, (bh-subH)*1.3, 10);
+  text(g,t,x+bw/2,baselineFor(g,t,size,700,y+(bh-subH)/2),size,colorFor(w,null),'center',700);
+  const tunda = ((alarmInfo.alarms||[]).find(z=>z.id===a.id)||{}).snoozedUntil;
+  textFit(g, tunda ? 'ditunda' : (a.label || hariRingkas(a)),
+    x+bw/2, y+bh-1, 10, bw, tunda?th.warn:th.dim, 'center');
+}
+
 // ------------------------------------------------------------ interaksi ----
 function screenXY(ev){
   const cv=$('#screen'), b=cv.getBoundingClientRect();
@@ -1223,7 +1277,7 @@ function render() {
   else if (tab === 'katalog') app.append(catalogPane());
   else if (tab === 'data') app.append(sourcesPane());
   else if (tab === 'chart') app.append(chartPane());
-  else if (tab === 'notif') app.append(ntfyPane());
+  else if (tab === 'notif') { app.append(alarmPane()); app.append(ntfyPane()); }
   else if (tab === 'umum') app.append(settingsPane());
   else app.append(rawPane());
   if (tab === 'layar') drawScreen();
@@ -1471,6 +1525,22 @@ function inspectorPane() {
   if (t === 'clock') box.append(el('div',{class:'grid2'},
     fSelect('Tampilan jam', w.format||'HH:mm', v=>set('format',v), [['HH:mm','21:45'],['HH:mm:ss','21:45:30']]),
     fText('Baris bawah', w.sub||'', v=>set('sub',v),'EEE, d MMM')));
+  if (t === 'alarm') {
+    box.append(el('div',{class:'grid2'},
+      fSelect('Tampilan', w.mode==='list'?'list':'next',
+        v=>{ snapshot(); if(v==='list') w.mode='list'; else delete w.mode; changed(); },
+        [['next','alarm berikutnya (jam besar)'],['list','daftar semua alarm']]),
+      w.mode==='list' ? fNum('Berapa baris', w.count??4, v=>set('count',v))
+                      : el('div',{class:'f'}, el('label',{},'Alarm diatur di'),
+                          el('button',{onclick:()=>{ tab='notif'; render(); }},'Tab Alarm & notifikasi'))));
+    if (w.mode === 'list')
+      box.append(el('div',{class:'sub'},
+        'Butuh kotak tinggi supaya muat — set tinggi 2 di bawah. Alarm yang dimatikan tetap '
+        + 'ditampilkan tapi diredupkan.'));
+    if (!(cfg.alarms||[]).length)
+      box.append(el('div',{class:'sub',style:'color:var(--warn)'},
+        'Belum ada alarm — widget ini akan menulis "tidak ada alarm".'));
+  }
   if (t === 'text') {
     box.append(fArea('Isi teks', w.text||'', v=>set('text',v),'boleh sisipkan data: suhu {therm.tempC:1}°C'));
     box.append(el('div',{class:'grid2'},
@@ -1727,11 +1797,15 @@ function hasRoom(p, w = 1, h = 1) {
  * Widget yang tidak kebagian kotak tidak akan tergambar sama sekali — jadi sebelum menambah,
  * halaman dilebarkan dulu, atau dibuatkan halaman baru kalau sudah mentok.
  */
-function ensureRoom() {
+function ensureRoom(w = 1, h = 1) {
   let p = cfg.pages[page];
   if (!p) { cfg.pages.push({name:'baru',cols:3,rows:2,widgets:[]}); page = cfg.pages.length-1; return; }
-  if (hasRoom(p)) return;
-  if ((p.rows||2) < 3) { p.rows = (p.rows||2) + 1; toast('halaman ditambah 1 baris supaya muat'); return; }
+  if (hasRoom(p, w, h)) return;
+  if ((p.rows||2) < 3) {
+    p.rows = (p.rows||2) + 1;
+    if (hasRoom(p, w, h)) { toast('halaman ditambah 1 baris supaya muat'); return; }
+    p.rows--;                      // widget lebar tetap tidak muat: lebih baik pindah halaman
+  }
   cfg.pages.push({name:'halaman '+(cfg.pages.length+1), cols:p.cols||3, rows:2, widgets:[]});
   page = cfg.pages.length - 1;
   toast('halaman "'+(p.name||'')+'" penuh — dibuatkan halaman baru');
@@ -1751,7 +1825,7 @@ function addSource(name, def, widget) {
     // preset boleh menulis "$ID" karena nama sumber final baru diketahui di sini
     for (const [k, v] of Object.entries(w)) if (typeof v === 'string') w[k] = v.replace('$ID', id);
     setSpec(w, id + (widget.path ? '.' + widget.path : ''));
-    ensureRoom();
+    ensureRoom(w.w||1, w.h||1);
     cfg.pages[page].widgets = cfg.pages[page].widgets || [];
     cfg.pages[page].widgets.push(w);
     sel = cfg.pages[page].widgets.length - 1;
@@ -2062,22 +2136,295 @@ function pageSettings() {
         [['1','1 baris'],['2','2 baris'],['3','3 baris']]))
   ], [['Selesai', ()=>$('#dlg').close(), 'primary']]);
 }
+// ------------------------------------------------------------- template ----
+const DEV = (m, iv) => ({type:'device', metric:m, intervalSec:iv});
+const SEN = (s, iv) => ({type:'sensor', sensor:s, intervalSec:iv});
+
+/**
+ * Template widget: sekali klik langsung jadi widget yang sudah lengkap — sumber, path, satuan,
+ * dan aturan warnanya. Sumber yang dibutuhkan dibuat otomatis kalau belum ada, dan dipakai
+ * ulang kalau sudah ada, supaya menekan template yang sama dua kali tidak menumpuk cpu2, cpu3.
+ *
+ * `butuh` memakai kunci pendek yang ditulis $kunci di dalam widget, lalu diganti id sumber
+ * sebenarnya saat dipasang — jadi template tetap benar walau sumbernya bernama lain di config.
+ */
+const WTPL = [
+  // ---- kondisi HP ---------------------------------------------------------
+  {g:'Kondisi HP', n:'Meteran CPU', k:'Busur 0–100%, menguning lalu memerah saat berat',
+   butuh:[['cpu', DEV('cpu',5)]],
+   w:[{type:'gauge', title:'cpu', source:'$cpu', path:'usage', unit:'%', min:0, max:100, decimals:0,
+       colorRules:[{gt:85,color:'bad'},{gt:60,color:'warn'},{color:'accent'}]}]},
+
+  {g:'Kondisi HP', n:'Baterai', k:'Sisa daya, memerah di bawah 15%',
+   butuh:[['batt', DEV('battery',10)]],
+   w:[{type:'gauge', title:'batre', source:'$batt', path:'level', unit:'%', min:0, max:100, decimals:0,
+       colorRules:[{lt:15,color:'bad'},{lt:30,color:'warn'},{color:'good'}]}]},
+
+  {g:'Kondisi HP', n:'RAM terpakai', k:'Bar horizontal + jumlah MB yang dipakai',
+   butuh:[['mem', DEV('mem',10)]],
+   w:[{type:'bar', title:'ram', source:'$mem', path:'usedPct', unit:'%', min:0, max:100, decimals:0,
+       sub:'{$mem.usedMb:0} MB', colorRules:[{gt:90,color:'bad'},{gt:75,color:'warn'},{color:'accent'}]}]},
+
+  {g:'Kondisi HP', n:'Penyimpanan', k:'Bar isi disk + sisa ruang',
+   butuh:[['stor', DEV('storage',300)]],
+   w:[{type:'bar', title:'disk', source:'$stor', path:'data.usedPct', unit:'%', min:0, max:100, decimals:0,
+       sub:'{$stor.data.freeGb:0} GB bebas', colorRules:[{gt:92,color:'bad'},{gt:80,color:'warn'},{color:'accent'}]}]},
+
+  {g:'Kondisi HP', n:'Suhu SoC', k:'Rata-rata semua zona termal',
+   butuh:[['therm', DEV('thermal',15)]],
+   w:[{type:'value', title:'suhu', source:'$therm', path:'tempC', unit:'°C', decimals:1,
+       sub:'maks {$therm.maxC:0}°', colorRules:[{gt:60,color:'bad'},{gt:50,color:'warn'},{color:'accent'}]}]},
+
+  {g:'Kondisi HP', n:'Unduh', k:'Kecepatan masuk + garis riwayat',
+   butuh:[['net', DEV('net',5)]],
+   w:[{type:'value', title:'unduh', source:'$net', path:'rxKbps', unit:'k', decimals:0, showSpark:true}]},
+
+  {g:'Kondisi HP', n:'Unggah', k:'Kecepatan keluar + garis riwayat',
+   butuh:[['net', DEV('net',5)]],
+   w:[{type:'value', title:'unggah', source:'$net', path:'txKbps', unit:'k', decimals:0, showSpark:true}]},
+
+  {g:'Kondisi HP', n:'Lama nyala', k:'Sudah berapa lama HP hidup',
+   butuh:[['up', DEV('uptime',60)]],
+   w:[{type:'value', title:'nyala', source:'$up', path:'sec', format:'duration'}]},
+
+  {g:'Kondisi HP', n:'Wi-Fi', k:'Kekuatan sinyal, kecepatan, dan rssi',
+   butuh:[['wifi', DEV('wifi',15)]],
+   w:[{type:'list', title:'wifi', items:[
+       {label:'sinyal', value:'$wifi.quality', unit:'%', decimals:0},
+       {label:'link', value:'$wifi.linkSpeedMbps', unit:'M', decimals:0},
+       {label:'rssi', value:'$wifi.rssi', unit:'', decimals:0}]}]},
+
+  {g:'Kondisi HP', n:'Ringkasan HP', k:'CPU, RAM, baterai, suhu dalam satu kotak tinggi',
+   butuh:[['cpu', DEV('cpu',5)], ['mem', DEV('mem',10)], ['batt', DEV('battery',10)], ['therm', DEV('thermal',15)]],
+   w:[{type:'list', title:'hp', h:2, items:[
+       {label:'cpu', value:'$cpu.usage', unit:'%', decimals:0},
+       {label:'ram', value:'$mem.usedPct', unit:'%', decimals:0},
+       {label:'batre', value:'$batt.level', unit:'%', decimals:0},
+       {label:'suhu', value:'$therm.tempC', unit:'°', decimals:0}]}]},
+
+  // ---- paket (beberapa widget sekaligus) ----------------------------------
+  {g:'Paket siap pakai', n:'Papan sistem', k:'Tiga kotak sekaligus: CPU, RAM, baterai',
+   butuh:[['cpu', DEV('cpu',5)], ['mem', DEV('mem',10)], ['batt', DEV('battery',10)]],
+   w:[{type:'gauge', title:'cpu', source:'$cpu', path:'usage', unit:'%', min:0, max:100, decimals:0,
+       colorRules:[{gt:85,color:'bad'},{gt:60,color:'warn'},{color:'accent'}]},
+      {type:'bar', title:'ram', source:'$mem', path:'usedPct', unit:'%', min:0, max:100, decimals:0,
+       colorRules:[{gt:90,color:'bad'},{gt:75,color:'warn'},{color:'accent'}]},
+      {type:'gauge', title:'batre', source:'$batt', path:'level', unit:'%', min:0, max:100, decimals:0,
+       colorRules:[{lt:15,color:'bad'},{lt:30,color:'warn'},{color:'good'}]}]},
+
+  {g:'Paket siap pakai', n:'Papan jaringan', k:'Unduh, unggah, dan keadaan Wi-Fi',
+   butuh:[['net', DEV('net',5)], ['wifi', DEV('wifi',15)]],
+   w:[{type:'value', title:'unduh', source:'$net', path:'rxKbps', unit:'k', decimals:0, showSpark:true},
+      {type:'value', title:'unggah', source:'$net', path:'txKbps', unit:'k', decimals:0, showSpark:true},
+      {type:'list', title:'wifi', items:[
+       {label:'sinyal', value:'$wifi.quality', unit:'%', decimals:0},
+       {label:'link', value:'$wifi.linkSpeedMbps', unit:'M', decimals:0}]}]},
+
+  {g:'Paket siap pakai', n:'Halaman jam', k:'Jam besar + tanggal, ditemani suhu dan baterai',
+   butuh:[['therm', DEV('thermal',15)], ['batt', DEV('battery',10)]],
+   w:[{type:'clock', format:'HH:mm', sub:'EEE, d MMM', w:2},
+      {type:'value', title:'batre', source:'$batt', path:'level', unit:'%', decimals:0,
+       colorRules:[{lt:15,color:'bad'},{lt:30,color:'warn'},{color:'good'}]},
+      {type:'value', title:'suhu', source:'$therm', path:'tempC', unit:'°C', decimals:1}]},
+
+  // ---- jam & teks ---------------------------------------------------------
+  {g:'Jam & teks', n:'Jam besar', k:'Hanya jam, sebesar mungkin',
+   w:[{type:'clock', format:'HH:mm'}]},
+  {g:'Jam & teks', n:'Jam + tanggal', k:'Jam dengan hari dan tanggal di bawahnya',
+   w:[{type:'clock', format:'HH:mm', sub:'EEE, d MMM'}]},
+  {g:'Jam & teks', n:'Jam lebar', k:'Jam melintang dua kotak, ada detiknya',
+   w:[{type:'clock', format:'HH:mm:ss', sub:'EEEE, d MMMM', w:2}]},
+  {g:'Jam & teks', n:'Judul', k:'Teks bebas, boleh menyisipkan data pakai {…}',
+   w:[{type:'text', text:'tulis di sini', size:14, align:'center'}]},
+
+  // ---- sensor -------------------------------------------------------------
+  {g:'Sensor', n:'Cahaya sekitar', k:'Terang ruangan dalam lux', sensor:'light',
+   butuh:[['light', SEN('light',5)]],
+   w:[{type:'value', title:'cahaya', source:'$light', path:'value', unit:'lx', decimals:0, showSpark:true}]},
+  {g:'Sensor', n:'Tekanan udara', k:'Barometer, hPa', sensor:'pressure',
+   butuh:[['pressure', SEN('pressure',30)]],
+   w:[{type:'value', title:'tekanan', source:'$pressure', path:'value', unit:'hPa', decimals:0}]},
+  {g:'Sensor', n:'Suhu ruangan', k:'Termometer sekitar', sensor:'ambient_temp',
+   butuh:[['ambient', SEN('ambient_temp',30)]],
+   w:[{type:'value', title:'ruangan', source:'$ambient', path:'value', unit:'°C', decimals:1}]},
+  {g:'Sensor', n:'Kelembapan', k:'Kelembapan relatif', sensor:'humidity',
+   butuh:[['humidity', SEN('humidity',30)]],
+   w:[{type:'value', title:'lembap', source:'$humidity', path:'value', unit:'%', decimals:0}]},
+  {g:'Sensor', n:'Langkah hari ini', k:'Penghitung langkah bawaan', sensor:'step_counter',
+   butuh:[['langkah', SEN('step_counter',60)]],
+   w:[{type:'value', title:'langkah', source:'$langkah', path:'value', format:'compact', decimals:0}]},
+
+  // ---- alarm --------------------------------------------------------------
+  {g:'Alarm', n:'Alarm berikutnya', k:'Jam alarm terdekat + labelnya',
+   w:[{type:'alarm', title:'alarm'}]},
+  {g:'Alarm', n:'Daftar alarm', k:'Semua alarm: jam + label, yang mati diredupkan',
+   w:[{type:'alarm', title:'alarm', mode:'list', count:4, h:2}]},
+  {g:'Alarm', n:'Jam + alarm', k:'Jam besar di kiri, alarm berikutnya di kanan',
+   w:[{type:'clock', format:'HH:mm', sub:'EEE, d MMM', w:2},
+      {type:'alarm', title:'alarm'}]},
+  {g:'Alarm', n:'Papan alarm', k:'Jam besar + daftar alarm di sebelahnya',
+   w:[{type:'clock', format:'HH:mm', sub:'EEE, d MMM'},
+      {type:'alarm', title:'alarm', mode:'list', count:4, h:2, w:2}]},
+
+  // ---- notifikasi ---------------------------------------------------------
+  {g:'Notifikasi', n:'Pesan ntfy terakhir', k:'Isi notifikasi yang terakhir masuk',
+   w:[{type:'ntfy', title:'ntfy', lines:3, w:2}]},
+  {g:'Notifikasi', n:'Hitungan ntfy', k:'Berapa pesan masuk sejak app hidup',
+   w:[{type:'value', title:'ntfy', value:'ntfy.count', decimals:0, sub:'{ntfy.status}'}]},
+
+  // ---- pasar (API gratis, tanpa kunci) ------------------------------------
+  {g:'Pasar', n:'Candle Bitcoin', k:'Lilin OHLC BTC/USDT per jam, dari Binance',
+   butuh:[['btccandle', {type:'http', intervalSec:300,
+     url:'https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=40'}]],
+   w:[{type:'candle', title:'btc', source:'$btccandle', maxPoints:40, format:'compact', w:2}]},
+  {g:'Pasar', n:'Chart Bitcoin', k:'Garis harga BTC/USDT 48 jam, dari Binance',
+   butuh:[['btcchart', {type:'http', intervalSec:300,
+     url:'https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=48'}]],
+   w:[{type:'chart', title:'btc', source:'$btcchart', index:4, maxPoints:48, format:'compact', showChange:true, w:2}]},
+  {g:'Pasar', n:'Harga Bitcoin', k:'Angka kurs BTC/USD, dari Coinbase',
+   butuh:[['btc', {type:'http', intervalSec:300, url:'https://api.coinbase.com/v2/prices/BTC-USD/spot'}]],
+   w:[{type:'value', title:'btc', source:'$btc', path:'data.amount', format:'compact', color:'warn'}]},
+  {g:'Pasar', n:'Candle IHSG', k:'Lilin OHLC indeks Jakarta, dari Yahoo Finance',
+   butuh:[['ihsgcandle', {type:'http', intervalSec:900,
+     url:'https://query1.finance.yahoo.com/v8/finance/chart/%5EJKSE?range=5d&interval=60m'}]],
+   w:[{type:'candle', title:'ihsg', source:'$ihsgcandle', path:'chart.result.0.indicators.quote.0',
+       timePath:'$ihsgcandle.chart.result.0.timestamp', maxPoints:40, format:'compact', decimals:0, w:2}]}
+];
+
+/** Sumber setara yang sudah ada dipakai ulang, supaya template tidak menumpuk sumber kembar. */
+function sumberSetara(def) {
+  for (const [id, s] of Object.entries(cfg.sources||{})) {
+    if (!s || s.type !== def.type) continue;
+    if (def.type === 'device' && s.metric === def.metric) return id;
+    if (def.type === 'sensor' && s.sensor === def.sensor) return id;
+    if (def.type === 'http'   && s.url === def.url) return id;
+    if (def.type === 'shell'  && s.cmd === def.cmd) return id;
+  }
+  return null;
+}
+
+/** Peta kunci template → id sumber sebenarnya. `buat=false` dipakai pratinjau: tidak menulis apa pun. */
+function petaTemplate(t, buat) {
+  const peta = {};
+  for (const [k, def] of (t.butuh||[])) {
+    const ada = sumberSetara(def);
+    if (ada) peta[k] = ada;
+    else if (buat) { const id = uniqueName(k); cfg.sources[id] = JSON.parse(JSON.stringify(def)); peta[k] = id; }
+    else peta[k] = k;
+  }
+  return peta;
+}
+
+/** $kunci diganti id sungguhan; lewat JSON supaya path di dalam items[] ikut kena. */
+const isiTemplate = (w, peta) =>
+  JSON.parse(JSON.stringify(w).replace(/\$(\w+)/g, (m,k) => peta[k] !== undefined ? peta[k] : m));
+
+/** Template yang butuh sensor tak dimiliki HP ini disembunyikan, bukan dibiarkan gagal diam-diam. */
+const tplTersedia = t => {
+  if (!t.sensor) return true;
+  const s = (catalog || {}).sensors;               // katalog belum tentu sudah termuat
+  // pakai keberadaan kunci, bukan nilainya: step_counter ada tapi sampelnya null sampai
+  // ada langkah pertama, dan itu bukan alasan menyembunyikan templatenya
+  return !s || !Object.keys(s).length || (t.sensor in s);
+};
+
+function pasangTemplate(t) {
+  snapshot();
+  const peta = petaTemplate(t, true);
+  let terakhir = -1;
+  for (const spec of t.w) {
+    const w = isiTemplate(spec, peta);
+    ensureRoom(w.w||1, w.h||1);
+    const p = cfg.pages[page];
+    p.widgets = p.widgets || [];
+    p.widgets.push(w);
+    terakhir = p.widgets.length - 1;
+  }
+  sel = t.w.length === 1 ? terakhir : -1;
+  tab = 'layar';
+  $('#dlg').close();
+  changed();
+  toast(t.w.length > 1 ? `"${t.n}" dipasang — ${t.w.length} widget` : `"${t.n}" ditambahkan`, true);
+}
+
+/** Pratinjau kecil digambar mesin yang sama dengan layar HP, jadi tidak ada janji palsu. */
+function tplThumb(t) {
+  const W = 196, H = 66, S = 2;
+  const cv = el('canvas',{width:W*S, height:H*S, 'aria-hidden':'true'});
+  try {
+    const g = cv.getContext('2d');
+    g.setTransform(S,0,0,S,0,0);
+    const th = THEME();
+    SK.bg(g, W, H, th);
+    const peta = petaTemplate(t, false);
+    const ws = t.w.map(s => isiTemplate(s, peta));
+    const total = ws.reduce((a,w) => a + (w.w||1), 0);
+    const gap = 4, pad = 4;
+    const unit = (W - pad*2 - gap*(ws.length-1)) / total;
+    let x = pad;
+    for (const w of ws) {
+      const bw = unit * (w.w||1);
+      drawWidget(g, w, x, pad, bw, H - pad*2, th, false);
+      x += bw + gap;
+    }
+  } catch (e) { /* pratinjau gagal tidak boleh menjatuhkan dialog */ }
+  return cv;
+}
+
 function addWidgetDialog() {
-  const pick = el('div',{class:'pick'});
-  Object.entries(TYPES).forEach(([k,[nama,ket]]) => pick.append(el('button',{onclick:()=>{
-    snapshot();
-    const w = {type:k, title:nama.toLowerCase()};
-    if(k==='clock'){ w.format='HH:mm'; w.sub='EEE, d MMM'; delete w.title; }
-    if(k==='gauge'||k==='bar'){ w.min=0; w.max=100; w.unit='%'; }
-    if(k==='list') w.items=[{label:'baris',value:'',decimals:0}];
-    if(k==='text') w.text='tulis di sini';
-    ensureRoom();
-    cfg.pages[page].widgets = cfg.pages[page].widgets || [];
-    cfg.pages[page].widgets.push(w);
-    sel = cfg.pages[page].widgets.length-1;
-    $('#dlg').close(); changed();
-  }}, el('b',{},nama), el('small',{},ket))));
-  dialog('Pilih jenis widget', [pick], []);
+  let cari = '';
+  const isi = el('div',{});
+
+  const kosongkan = () => {
+    isi.innerHTML = '';
+    const q = cari.trim().toLowerCase();
+    const cocok = WTPL.filter(t => tplTersedia(t)
+      && (!q || (t.n+' '+t.k+' '+t.g).toLowerCase().includes(q)));
+
+    for (const grup of [...new Set(cocok.map(t => t.g))]) {
+      isi.append(el('div',{class:'tplhead'}, grup));
+      const grid = el('div',{class:'tplgrid'});
+      cocok.filter(t => t.g === grup).forEach(t => grid.append(
+        el('button',{class:'tpl', type:'button', onclick:()=>pasangTemplate(t)},
+          tplThumb(t),
+          el('div',{class:'txt'},
+            el('b',{}, t.n),
+            el('small',{}, t.k),
+            t.w.length > 1 ? el('span',{class:'tag'}, t.w.length + ' widget') : null))));
+      isi.append(grid);
+    }
+
+    // dari nol tetap ada: template menutup kasus umum, bukan semua kasus
+    const dasar = Object.entries(TYPES).filter(([k,[nama,ket]]) =>
+      !q || (k+' '+nama+' '+ket).toLowerCase().includes(q));
+    if (dasar.length) {
+      isi.append(el('div',{class:'tplhead'},'Mulai dari nol'));
+      const pick = el('div',{class:'pick'});
+      dasar.forEach(([k,[nama,ket]]) => pick.append(el('button',{type:'button', onclick:()=>{
+        snapshot();
+        const w = {type:k, title:nama.toLowerCase()};
+        if(k==='clock'){ w.format='HH:mm'; w.sub='EEE, d MMM'; delete w.title; }
+        if(k==='gauge'||k==='bar'){ w.min=0; w.max=100; w.unit='%'; }
+        if(k==='list') w.items=[{label:'baris',value:'',decimals:0}];
+        if(k==='text') w.text='tulis di sini';
+        ensureRoom(w.w||1, w.h||1);
+        cfg.pages[page].widgets = cfg.pages[page].widgets || [];
+        cfg.pages[page].widgets.push(w);
+        sel = cfg.pages[page].widgets.length-1;
+        $('#dlg').close(); changed();
+      }}, el('b',{},nama), el('small',{},ket))));
+      isi.append(pick);
+    }
+    if (!cocok.length && !dasar.length)
+      isi.append(el('div',{class:'tplkosong'},'Tidak ada yang cocok dengan "'+cari+'".'));
+  };
+
+  const box = fText('Cari template', '', v => { cari = v; kosongkan(); }, 'cpu, jam, btc, wifi…');
+  kosongkan();
+  dialog('Tambah widget', [box, isi], []);
+  requestAnimationFrame(() => box.querySelector('input')?.focus());
+  // katalog cuma dimuat saat tab Katalog dibuka; tanpa ini template sensor tidak bisa disaring
+  if (!catalog) loadCatalog().then(() => { if ($('#dlg').open) kosongkan(); });
 }
 
 // ----------------------------------------------------------------- umum ----
@@ -2245,6 +2592,134 @@ function settingsPane() {
     el('button',{onclick:()=>fetch('/relaunch'+q(),{method:'POST'}).then(()=>toast('dilempar ke cover screen'))},'Tampilkan di cover screen')));
 
   return el('div',{}, dBox, box, themeBox, sysBox);
+}
+
+// --------------------------------------------------------------- alarm ----
+const HARI = [[1,'Sen'],[2,'Sel'],[3,'Rab'],[4,'Kam'],[5,'Jum'],[6,'Sab'],[7,'Min']];
+
+/** Cermin hariRingkas() di Widgets.kt. */
+function hariRingkas(a) {
+  const d = a.days;
+  if (!Array.isArray(d) || !d.length || d.length === 7) return 'tiap hari';
+  const s = [...d].sort((x,y)=>x-y).join(',');
+  if (s === '1,2,3,4,5') return 'hari kerja';
+  if (s === '6,7') return 'akhir pekan';
+  return [...d].sort((x,y)=>x-y).map(n => (HARI.find(h=>h[0]===n)||[0,'?'])[1]).join(' ');
+}
+
+/** Cermin nextFire() di Alarms.kt, supaya "berbunyi dalam …" bisa ditampilkan tanpa menunggu HP. */
+function alarmBerikut(a) {
+  if (a.enabled === false) return null;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(a.time||''));
+  if (!m) return null;
+  const menit = +m[1]*60 + +m[2];
+  const now = new Date();
+  for (let lompat = 0; lompat <= 7; lompat++) {
+    const c = new Date(now);
+    c.setDate(c.getDate()+lompat);
+    c.setHours(menit/60|0, menit%60, 0, 0);
+    if (c <= now) continue;
+    const iso = c.getDay() === 0 ? 7 : c.getDay();
+    if (!Array.isArray(a.days) || !a.days.length || a.days.includes(iso)) return c.getTime();
+  }
+  return null;
+}
+
+const selisihRingkas = ms => {
+  const d = Math.max(0, Math.round(ms/60000));
+  if (d < 60) return d + ' menit lagi';
+  const j = Math.floor(d/60), s = d%60;
+  if (j < 24) return j + ' jam' + (s ? ' ' + s + ' menit' : '') + ' lagi';
+  return Math.floor(j/24) + ' hari ' + (j%24) + ' jam lagi';
+};
+
+async function alarmAksi(action, index) {
+  try {
+    const r = await (await fetch('/alarm'+q(), {method:'POST',
+      body: JSON.stringify({action, index})})).json();
+    alarmInfo = r.alarm || alarmInfo;
+    toast(r.msg || 'terkirim');
+    render();
+  } catch (e) { status('gagal: '+e.message, 'err'); }
+}
+
+function alarmPane() {
+  const list = cfg.alarms || (cfg.alarms = []);
+  const box = el('div',{class:'card'}, el('h2',{},'Alarm'),
+    el('div',{class:'sub'},
+      'Alarm sungguhan: berbunyi di volume alarm (tetap terdengar walau dering diheningkan), '
+      + 'bergetar, menyalakan layar, dan mengambil alih cover screen — walau dashboard sedang '
+      + 'dilepas ke SamSprung. Berhenti hanya kalau ditunda atau dimatikan di layar HP.'));
+
+  if (alarmInfo.ringing) {
+    const r = alarmInfo.ringing;
+    box.append(el('div',{class:'f'},
+      el('div',{class:'sub',style:'color:var(--bad);font-weight:600'},
+        '● Sedang berbunyi: ' + (r.label || r.time || 'alarm')),
+      el('div',{class:'row'},
+        el('button',{onclick:()=>alarmAksi('snooze')},'Tunda'),
+        el('button',{class:'danger',onclick:()=>alarmAksi('dismiss')},'Matikan'))));
+  } else if (alarmInfo.nextAt) {
+    box.append(el('div',{class:'sub'},
+      'Berikutnya: ' + new Date(alarmInfo.nextAt).toLocaleString()
+      + ' · ' + selisihRingkas(alarmInfo.nextAt - Date.now())));
+  }
+
+  if (!list.length) box.append(el('div',{class:'sub'},'Belum ada alarm.'));
+
+  list.forEach((a, i) => {
+    const set = (k,v) => { snapshot(); a[k]=v; touched(); };
+    const at = alarmBerikut(a);
+    const tunda = (alarmInfo.alarms||[]).find(x => x.id === (a.id || ('alarm'+i)) )?.snoozedUntil;
+
+    const hariRow = el('div',{class:'row',style:'gap:5px;flex-wrap:wrap'});
+    HARI.forEach(([n,nama]) => {
+      const on = !Array.isArray(a.days) || !a.days.length || a.days.includes(n);
+      hariRow.append(el('button',{class:'chip'+(on?' on':''), type:'button',
+        'aria-pressed':String(on),
+        onclick:()=>{
+          snapshot();
+          let d = Array.isArray(a.days) && a.days.length ? [...a.days] : [1,2,3,4,5,6,7];
+          d = d.includes(n) ? d.filter(x=>x!==n) : [...d, n];
+          a.days = d.sort((x,y)=>x-y);
+          changed();
+        }}, el('span',{},nama)));
+    });
+
+    box.append(el('div',{class:'f',style:'border-top:1px solid var(--line);padding-top:12px'},
+      el('div',{class:'grid2'},
+        fText('Jam (HH:MM)', a.time||'06:30', v=>set('time', v), '06:30'),
+        fText('Label', a.label||'', v=>set('label', v), 'bangun')),
+      el('div',{class:'sub',style:'margin:2px 0 6px'}, 'Hari:'),
+      hariRow,
+      el('div',{class:'grid2',style:'margin-top:10px'},
+        fSelect('Aktif', a.enabled === false ? '0':'1', v=>{ snapshot(); a.enabled = v==='1'; changed(); },
+          [['1','ya'],['0','tidak']]),
+        fNum('Tunda (menit)', a.snoozeMin ?? 5, v=>set('snoozeMin', v))),
+      el('div',{class:'grid2'},
+        fSelect('Suara', a.sound === false ? '0':'1', v=>set('sound', v==='1'), [['1','ya'],['0','tidak']]),
+        fSelect('Getar', a.vibrate === false ? '0':'1', v=>set('vibrate', v==='1'), [['1','ya'],['0','tidak']])),
+      fNum('Berhenti sendiri setelah (menit)', a.autoStopMin ?? 5, v=>set('autoStopMin', v)),
+      el('div',{class:'sub'},
+        tunda ? ('ditunda sampai ' + new Date(tunda).toLocaleTimeString())
+        : at ? (hariRingkas(a) + ' · ' + selisihRingkas(at - Date.now()))
+        : (a.enabled === false ? 'dimatikan' : 'jam tidak terbaca — tulis seperti 06:30')),
+      el('div',{class:'row'},
+        el('button',{class:'sm',onclick:()=>alarmAksi('test', i)},'Bunyikan sekarang'),
+        el('button',{class:'sm ghost danger',onclick:()=>{
+          snapshot(); const nama = a.label || a.time; cfg.alarms.splice(i,1); changed();
+          toast('alarm "'+nama+'" dihapus', true);
+        }},'Hapus'))));
+  });
+
+  box.append(el('div',{class:'row',style:'margin-top:12px'},
+    el('button',{onclick:()=>{
+      snapshot();
+      cfg.alarms.push({id:'alarm'+Date.now().toString(36), time:'06:30', label:'bangun',
+        days:[1,2,3,4,5], enabled:true, snoozeMin:5, sound:true, vibrate:true, autoStopMin:5});
+      changed();
+    }},'+ Tambah alarm')));
+  return box;
 }
 
 function ntfyPane() {

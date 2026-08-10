@@ -122,6 +122,7 @@ class ConfigServer(private val ctx: Context, private val port: Int) {
                 // benar-benar dilewati tanpa harus melihat layarnya
                 out.put("page", DashActivity.instance?.view?.pageIndex ?: -1)
                 out.put("display", Displays.asJson())
+                out.put("alarm", Alarms.asJson())
                 // penanda versi: halaman setting yang terbuka sejak sebelum update bisa tahu
                 out.put("build", runCatching {
                     ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime
@@ -176,6 +177,19 @@ class ConfigServer(private val ctx: Context, private val port: Int) {
                 respond(c, 200, "application/json", res.toString())
             }
 
+            // tunda / matikan / uji alarm dari halaman setting — tombol yang sama ada di HP
+            path == "/alarm" && method == "POST" -> {
+                val b = JSONObject(body.ifEmpty { "{}" })
+                val msg = when (b.optString("action")) {
+                    "snooze" -> Alarms.snooze()
+                    "dismiss" -> Alarms.dismiss()
+                    "test" -> Alarms.test(ctx, b.optInt("index", 0))
+                    else -> "aksi tidak dikenal"
+                }
+                respond(c, 200, "application/json",
+                    JSONObject().put("ok", true).put("msg", msg).put("alarm", Alarms.asJson()).toString())
+            }
+
             path == "/refresh" -> { Engine.refreshNow(); respond(c, 200, "application/json", """{"ok":true}""") }
 
             // "Coba" in the settings UI: run one source definition and hand back what it returns,
@@ -197,8 +211,19 @@ class ConfigServer(private val ctx: Context, private val port: Int) {
                 respond(c, 200, "application/json", """{"ok":true}""")
             }
 
+            // Lompat ke halaman tertentu. Dihormati apa adanya, termasuk ke halaman yang
+            // dimatikan — ini permintaan langsung, bukan rotasi otomatis.
             path == "/page" -> {
-                respond(c, 200, "application/json", """{"ok":true}""")
+                val i = runCatching { JSONObject(body.ifEmpty { "{}" }).optInt("index", -1) }.getOrDefault(-1)
+                val act = DashActivity.instance
+                if (i >= 0 && act != null) {
+                    // goTo memanggil invalidate(), jadi harus di thread UI
+                    android.os.Handler(android.os.Looper.getMainLooper()).post { act.view.goTo(i) }
+                    Thread.sleep(120)
+                }
+                respond(c, 200, "application/json", JSONObject()
+                    .put("ok", true)
+                    .put("page", DashActivity.instance?.view?.pageIndex ?: -1).toString())
             }
 
             // The settings preview loads the very same font files the dashboard draws with.

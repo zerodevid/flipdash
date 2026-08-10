@@ -118,6 +118,7 @@ object Widgets {
             "list" -> drawList(dc, body, w)
             "text" -> drawText(dc, body, w)
             "clock" -> drawClock(dc, body, w)
+            "alarm" -> drawAlarm(dc, body, w)
             "blank" -> Unit
             else -> dc.text("?type", body.left, body.centerY(), dc.sp(12f), Cfg.color("bad"))
         }
@@ -600,6 +601,79 @@ object Widgets {
             dc.text(l, x, r.top + rowH * (i + 1) - rowH * 0.25f, size,
                 colorFor(w, null), align, dc.strong)
         }
+    }
+
+    /**
+     * Dua bentuk: `mode:"list"` menampilkan daftar alarm (jam + label per baris), selain itu
+     * satu alarm terdekat dengan jam besar.
+     */
+    private fun drawAlarm(dc: Dc, r: RectF, w: JSONObject) {
+        if (w.optString("mode") == "list") { drawAlarmList(dc, r, w); return }
+        val n = Alarms.next()
+        val subH = dc.sp(12.5f)
+        if (n == null) {
+            dc.textFit("tidak ada alarm", r.centerX(), r.centerY(), dc.sp(11f), r.width(),
+                Cfg.color("dim"), Paint.Align.CENTER)
+            return
+        }
+        val (a, at) = n
+        val jam = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(at))
+        val size = dc.fitBox(jam, r.width(), (r.height() - subH) * 0.72f,
+            (r.height() - subH) * 1.3f, dc.sp(10f), dc.strong)
+        dc.text(jam, r.centerX(),
+            dc.baselineFor(jam, size, dc.strong, r.top + (r.height() - subH) / 2), size,
+            colorFor(w, null), Paint.Align.CENTER, dc.strong)
+
+        val tunda = Alarms.snoozedUntil(a.optString("id"))
+        val sub = when {
+            tunda != null -> "ditunda"
+            else -> a.optString("label").ifEmpty { hariRingkas(a) }
+        }
+        dc.textFit(sub, r.centerX(), r.bottom - dc.sp(1f), dc.sp(10f), r.width(),
+            Cfg.color(if (tunda != null) "warn" else "dim"), Paint.Align.CENTER)
+    }
+
+    /** Daftar alarm: yang aktif diurut menurut waktu bunyi berikutnya, yang mati ditaruh terakhir. */
+    private fun drawAlarmList(dc: Dc, r: RectF, w: JSONObject) {
+        val semua = Alarms.all()
+        if (semua.isEmpty()) {
+            dc.textFit("tidak ada alarm", r.centerX(), r.centerY(), dc.sp(11f), r.width(),
+                Cfg.color("dim"), Paint.Align.CENTER)
+            return
+        }
+        val maks = w.optInt("count", 4).coerceIn(1, 8)
+        val urut = semua.sortedWith(compareBy({ Alarms.nextFire(it) ?: Long.MAX_VALUE }, { it.optString("time") }))
+            .take(maks)
+        val rowH = Math.min(dc.sp(15f), r.height() / urut.size.coerceAtLeast(1))
+        val size = Math.min(dc.sp(12f), rowH * 0.85f)
+        val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
+        urut.forEachIndexed { i, a ->
+            val y = r.top + rowH * (i + 1) - rowH * 0.2f
+            val mati = !a.optBoolean("enabled", true)
+            val tunda = Alarms.snoozedUntil(a.optString("id"))
+            val warnaJam = when {
+                mati -> Cfg.color("dim")
+                tunda != null -> Cfg.color("warn")
+                else -> colorFor(w, null)
+            }
+            val jam = a.optString("time").ifEmpty { Alarms.nextFire(a)?.let { fmt.format(Date(it)) } ?: "--:--" }
+            dc.textFit(jam, r.left, y, size, r.width() * 0.40f, warnaJam, Paint.Align.LEFT, dc.strong)
+            val ket = if (tunda != null) "ditunda"
+                      else a.optString("label").ifEmpty { hariRingkas(a) }
+            dc.textFit(ket, r.right, y, size * 0.86f, r.width() * 0.58f,
+                Cfg.color(if (mati) "line" else "dim"), Paint.Align.RIGHT)
+        }
+    }
+
+    private val namaHari = listOf("sen", "sel", "rab", "kam", "jum", "sab", "min")
+
+    fun hariRingkas(a: JSONObject): String {
+        val d = a.optJSONArray("days") ?: return "tiap hari"
+        if (d.length() == 0 || d.length() == 7) return "tiap hari"
+        val set = (0 until d.length()).map { d.optInt(it) }.sorted()
+        if (set == listOf(1, 2, 3, 4, 5)) return "hari kerja"
+        if (set == listOf(6, 7)) return "akhir pekan"
+        return set.joinToString(" ") { namaHari.getOrElse(it - 1) { "?" } }
     }
 
     private fun drawClock(dc: Dc, r: RectF, w: JSONObject) {

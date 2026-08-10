@@ -16,9 +16,15 @@ class DashActivity : Activity() {
         private set
     private val ui = Handler(Looper.getMainLooper())
     private var ticking = false
+    private var tadiBerbunyi = false
 
     private val tick = object : Runnable {
         override fun run() {
+            Alarms.tick(this@DashActivity)   // agar detiknya tepat saat dashboard memang tampil
+            // terang layar dipasang ulang di kedua sisi peralihan, kalau tidak layar bisa
+            // tertinggal terang penuh setelah alarm siang hari dimatikan
+            val berbunyi = Alarms.ringing != null
+            if (berbunyi != tadiBerbunyi) { tadiBerbunyi = berbunyi; applyBrightness() }
             applySchedule()
             view.tick()
             DashService.lastFrame = SystemClock.elapsedRealtime()
@@ -108,8 +114,12 @@ class DashActivity : Activity() {
     private fun applyBrightness() {
         val b = Cfg.json.optDouble("brightness", 0.35).toFloat()
         val lp = window.attributes
-        lp.screenBrightness = if (view.nightMode)
-            Cfg.json.optDouble("nightBrightness", 0.02).toFloat() else b.coerceIn(0.01f, 1f)
+        // alarm berbunyi = layar terang penuh, apa pun jadwal malamnya
+        lp.screenBrightness = when {
+            Alarms.ringing != null -> 1f
+            view.nightMode -> Cfg.json.optDouble("nightBrightness", 0.02).toFloat()
+            else -> b.coerceIn(0.01f, 1f)
+        }
         window.attributes = lp
     }
 
@@ -118,6 +128,12 @@ class DashActivity : Activity() {
      * dashboard either dims to a clock or lets the screen sleep.
      */
     private fun applySchedule() {
+        // alarm menang atas jadwal malam: layar tidak boleh tetap redup saat alarm berbunyi
+        if (Alarms.ringing != null) {
+            if (view.nightMode) { view.nightMode = false; applyBrightness() }
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            return
+        }
         val sch = Cfg.json.optJSONObject("schedule")
         val night = if (sch == null) false else {
             val now = Calendar.getInstance()
